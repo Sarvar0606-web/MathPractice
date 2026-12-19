@@ -1736,7 +1736,9 @@ async function api(path, options = {}) {
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
   if (!res.ok) {
-    let msg = t("genericError");
+    // Aniq sabab topilmasa HTTP kodi ham ko'rsatiladi (masalan "(404)") —
+    // serverdagi muammoni masofadan aniqlashni osonlashtiradi.
+    let msg = `${t("genericError")} (${res.status})`;
     try {
       const j = await res.json();
       const errs = I18N[LANG] && I18N[LANG].errors;
