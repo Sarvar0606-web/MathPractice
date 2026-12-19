@@ -1294,6 +1294,10 @@ body.has-bottom-nav #app { padding-bottom: calc(96px + env(safe-area-inset-botto
 }
 .task-draft-empty { padding: 16px 4px; font-size: 13px; color: var(--text-2); text-align: center; }
 
+/* Guruh ichidagi uy vazifasi kartasi: sarlavha + bosh admin uchun 🗑 */
+.hw-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.hw-card-top .stat-card-title { margin-bottom: 4px; }
+
 /* Harakatni kamaytirish sozlamasi yoqilgan bo'lsa animatsiyalarsiz */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

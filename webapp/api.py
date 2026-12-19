@@ -907,7 +907,8 @@ def create_group():
     group = crud.create_group(name, tg_user["id"])
     logger.info("GROUP_CREATE owner=%s group=%s kod=%s", tg_user["id"], group["id"], group["join_code"])
     group["is_owner"] = True
-    group["member_count"] = 1
+    # Bosh admin o'z guruhida ham a'zo sifatida sanalmaydi
+    group["member_count"] = 0 if crud.is_super_admin(tg_user["id"]) else 1
     return jsonify({"ok": True, "group": _group_summary(group)})
 
 
@@ -920,6 +921,8 @@ def join_group():
     join_code = str(body.get("join_code", "")).strip()
     if not join_code:
         return err(400, "Qo'shilish kodini kiriting", "missing_join_code")
+    if crud.is_super_admin(tg_user["id"]):
+        return err(403, "Bosh admin guruhlarda ishtirok etmaydi", "super_admin_no_group")
 
     group = crud.join_group(join_code, tg_user["id"])
     if not group:
@@ -1314,6 +1317,35 @@ def admin_delete_task(task_id: int):
     if not crud.delete_task(task_id):
         return err(404, "Topshiriq topilmadi", "task_not_found")
     logger.info("TASK_DELETE admin=%s task=%s", tg_user["id"], task_id)
+    return jsonify({"ok": True})
+
+
+@api_bp.get("/admin/homework")
+def admin_list_homework():
+    tg_user = current_user()
+    if not crud.is_super_admin(tg_user["id"]):
+        return err(403, "Faqat bosh admin uchun", "not_super_admin")
+    out = []
+    for h in crud.list_all_homework():
+        out.append({
+            "id": h["id"], "operation": h["operation"], "digits": h["digits"],
+            "question_count": h["question_count"], "time_per_q": h["time_per_q"],
+            "created_at": h["created_at"], "due_at": h["due_at"],
+            "group": {"id": h["group_id"], "name": h["group_name"]},
+            "owner": {"first_name": h["owner_first_name"] or "", "last_name": h["owner_last_name"] or ""},
+            "member_count": h["member_count"], "done_count": h["done_count"],
+        })
+    return jsonify({"homework": out})
+
+
+@api_bp.delete("/admin/homework/<int:homework_id>")
+def admin_delete_homework(homework_id: int):
+    tg_user = current_user()
+    if not crud.is_super_admin(tg_user["id"]):
+        return err(403, "Faqat bosh admin uchun", "not_super_admin")
+    if not crud.delete_homework(homework_id):
+        return err(404, "Uy vazifasi topilmadi", "homework_not_found")
+    logger.info("HOMEWORK_DELETE admin=%s hw=%s", tg_user["id"], homework_id)
     return jsonify({"ok": True})
 
 

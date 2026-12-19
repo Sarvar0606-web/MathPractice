@@ -733,6 +733,13 @@ def is_group_member(group_id: int, user_id: int) -> bool:
     return row is not None
 
 
+# Bosh admin guruhlarda ishtirokchi hisoblanmaydi: a'zolar ro'yxati,
+# guruh reytingi, uy vazifasi natijalari va a'zolar sonida ko'rinmaydi
+# (oldin qo'shilib qolgan bo'lsa ham). -1 — hech kimga mos kelmaydigan ID.
+def _hidden_member_id() -> int:
+    return SUPER_ADMIN_ID if SUPER_ADMIN_ID is not None else -1
+
+
 def user_groups(user_id: int) -> list[dict]:
     conn = get_db()
     rows = conn.execute(
@@ -740,10 +747,10 @@ def user_groups(user_id: int) -> list[dict]:
                   (g.owner_id = ?) AS is_owner
            FROM groups g
            JOIN group_members gm ON gm.group_id = g.id AND gm.user_id = ?
-           LEFT JOIN group_members gm2 ON gm2.group_id = g.id
+           LEFT JOIN group_members gm2 ON gm2.group_id = g.id AND gm2.user_id != ?
            GROUP BY g.id
            ORDER BY g.created_at DESC""",
-        (user_id, user_id),
+        (user_id, user_id, _hidden_member_id()),
     ).fetchall()
     return [dict(r) for r in rows]
 
@@ -757,10 +764,10 @@ def group_members(group_id: int) -> list[dict]:
            FROM group_members gm
            JOIN users u ON u.telegram_id = gm.user_id
            LEFT JOIN attempts a ON a.user_id = u.telegram_id AND a.status = 'finished'
-           WHERE gm.group_id = ?
+           WHERE gm.group_id = ? AND gm.user_id != ?
            GROUP BY u.telegram_id
            ORDER BY total_correct DESC""",
-        (group_id,),
+        (group_id, _hidden_member_id()),
     ).fetchall()
     return [dict(r) for r in rows]
 
@@ -819,6 +826,40 @@ def homework_completion(homework_id: int, group_id: int) -> list[dict]:
             "total_questions": status["total_questions"] if status else None,
         })
     return out
+
+
+def list_all_homework() -> list[dict]:
+    """Bosh admin uchun: barcha guruhlarning uy vazifalari (guruh nomi,
+    egasi, a'zolar soni va nechta a'zo bajargani bilan). Bosh admin
+    a'zo sifatida ham, bajaruvchi sifatida ham sanalmaydi."""
+    conn = get_db()
+    hidden = _hidden_member_id()
+    rows = conn.execute(
+        """SELECT h.*, g.name AS group_name, g.owner_id,
+                  u.first_name AS owner_first_name, u.last_name AS owner_last_name,
+                  (SELECT COUNT(*) FROM group_members gm
+                    WHERE gm.group_id = h.group_id AND gm.user_id != ?) AS member_count,
+                  (SELECT COUNT(DISTINCT a.user_id) FROM attempts a
+                    JOIN group_members gm ON gm.group_id = h.group_id AND gm.user_id = a.user_id
+                    WHERE a.homework_id = h.id AND a.status = 'finished'
+                      AND a.user_id != ?) AS done_count
+           FROM homework h
+           JOIN groups g ON g.id = h.group_id
+           LEFT JOIN users u ON u.telegram_id = g.owner_id
+           ORDER BY h.created_at DESC, h.id DESC""",
+        (hidden, hidden),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def delete_homework(homework_id: int) -> bool:
+    """Uy vazifasini o'chiradi. Bajarilgan testlar o'chmaydi — ular
+    o'quvchining umumiy natijalarida qoladi, faqat vazifaga bog'lanishi
+    uziladi."""
+    with db_cursor() as cur:
+        cur.execute("UPDATE attempts SET homework_id = NULL WHERE homework_id = ?", (homework_id,))
+        cur.execute("DELETE FROM homework WHERE id = ?", (homework_id,))
+        return cur.rowcount > 0
 
 
 # ---------- Bosh admin topshiriqlari (tasks) ----------

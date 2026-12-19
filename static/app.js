@@ -215,6 +215,8 @@ const I18N = {
       group_name_too_long: "Guruh nomi juda uzun",
       missing_join_code: "Qo'shilish kodini kiriting",
       group_not_found: "Bunday kod bilan guruh topilmadi",
+      super_admin_no_group: "Bosh admin guruhlarda ishtirok etmaydi",
+      homework_not_found: "Uy vazifasi topilmadi",
       not_group_owner: "Faqat guruh egasi uy vazifasi bera oladi",
       invalid_question_count: "Savollar soni noto'g'ri",
       homework_not_found: "Uy vazifasi topilmadi",
@@ -358,6 +360,12 @@ const I18N = {
     tasksTitle: "Topshiriqlar",
     tasksAdminDesc: "Berilgan topshiriqlar va natijalar",
     newTaskBtn: "➕ Yangi topshiriq",
+    adminHomeworkBtn: "📚 Uy vazifalari",
+    allHomeworkTitle: "Barcha uy vazifalari",
+    noHomeworkAll: "Hali hech bir guruhda uy vazifasi yo'q",
+    homeworkDeleteConfirm: "Bu uy vazifasi o'chirilsinmi? O'quvchilarning bajargan testlari natijalarida qoladi.",
+    hwGroupLine: (g, owner) => `👥 ${g} · 👤 ${owner}`,
+    hwDoneOf: (d, n) => `✅ ${d}/${n} bajardi`,
     newTaskTitle: "Yangi topshiriq",
     taskUserLabel: "Kimga",
     taskChooseUser: "— Foydalanuvchini tanlang —",
@@ -647,6 +655,8 @@ const I18N = {
       group_name_too_long: "Название группы слишком длинное",
       missing_join_code: "Введите код присоединения",
       group_not_found: "Группа с таким кодом не найдена",
+      super_admin_no_group: "Главный админ не участвует в группах",
+      homework_not_found: "Домашнее задание не найдено",
       not_group_owner: "Только владелец группы может задавать домашнее задание",
       invalid_question_count: "Неверное количество вопросов",
       homework_not_found: "Домашнее задание не найдено",
@@ -790,6 +800,12 @@ const I18N = {
     tasksTitle: "Задания",
     tasksAdminDesc: "Выданные задания и результаты",
     newTaskBtn: "➕ Новое задание",
+    adminHomeworkBtn: "📚 Домашние задания",
+    allHomeworkTitle: "Все домашние задания",
+    noHomeworkAll: "Пока ни в одной группе нет домашних заданий",
+    homeworkDeleteConfirm: "Удалить это домашнее задание? Выполненные тесты останутся в результатах учеников.",
+    hwGroupLine: (g, owner) => `👥 ${g} · 👤 ${owner}`,
+    hwDoneOf: (d, n) => `✅ выполнили ${d}/${n}`,
     newTaskTitle: "Новое задание",
     taskUserLabel: "Кому",
     taskChooseUser: "— Выберите пользователя —",
@@ -1079,6 +1095,8 @@ const I18N = {
       group_name_too_long: "Group name is too long",
       missing_join_code: "Please enter a join code",
       group_not_found: "No group found with that code",
+      super_admin_no_group: "The main admin does not take part in groups",
+      homework_not_found: "Homework not found",
       not_group_owner: "Only the group owner can assign homework",
       invalid_question_count: "Invalid question count",
       homework_not_found: "Homework not found",
@@ -1222,6 +1240,12 @@ const I18N = {
     tasksTitle: "Assignments",
     tasksAdminDesc: "Assigned tasks and results",
     newTaskBtn: "➕ New assignment",
+    adminHomeworkBtn: "📚 Homework",
+    allHomeworkTitle: "All homework",
+    noHomeworkAll: "No homework in any group yet",
+    homeworkDeleteConfirm: "Delete this homework? Finished tests stay in the students' results.",
+    hwGroupLine: (g, owner) => `👥 ${g} · 👤 ${owner}`,
+    hwDoneOf: (d, n) => `✅ ${d}/${n} done`,
     newTaskTitle: "New assignment",
     taskUserLabel: "Assign to",
     taskChooseUser: "— Choose a user —",
@@ -2092,6 +2116,7 @@ function renderScreen() {
     case "stats": return renderStats();
     case "leaderboard": return renderLeaderboard();
     case "admin_tasks": return renderAdminTasks();
+    case "admin_homework": return renderAdminHomework();
     case "admin_task_new": return renderAdminTaskNew();
     case "my_tasks": return renderMyTasks();
     default: return renderMain();
@@ -3179,6 +3204,7 @@ async function renderAdminUsers() {
         <button class="btn btn-outline" id="btn-admin-broadcast">${t("adminBroadcastBtn")}</button>
         <button class="btn btn-outline" id="btn-admin-icons">${t("adminIconsBtn")}</button>
         ${ME.is_super_admin ? `<button class="btn btn-primary" id="btn-admin-tasks">${t("adminTasksBtn")}</button>` : ""}
+        ${ME.is_super_admin ? `<button class="btn btn-outline" id="btn-admin-homework">${t("adminHomeworkBtn")}</button>` : ""}
         ${ME.is_super_admin ? `<button class="btn btn-danger-outline" id="btn-admin-reset">${t("adminResetBtn")}</button>` : ""}
       </div>`;
     if (!res.users.length) {
@@ -3240,6 +3266,8 @@ function bindAdminTopBtns() {
   if (iconsBtn) iconsBtn.onclick = () => pushScreen("admin_icons");
   const tasksBtn = document.getElementById("btn-admin-tasks");
   if (tasksBtn) tasksBtn.onclick = () => pushScreen("admin_tasks");
+  const hwBtn = document.getElementById("btn-admin-homework");
+  if (hwBtn) hwBtn.onclick = () => pushScreen("admin_homework");
 }
 
 // ---------- Admin: analitika (DAU + ommabop mavzular) ----------
@@ -3971,9 +3999,14 @@ async function renderGroupDetail() {
           const opText = opLabel(hw.operation);
           if (g.is_owner) {
             const doneCount = hw.completion.filter((c) => c.completed).length;
+            const hwDel = ME.is_super_admin
+              ? `<button class="task-delete-btn hw-delete-btn" data-hw="${hw.id}" type="button" aria-label="delete">🗑</button>` : "";
             return `
               <div class="stat-card" style="margin-bottom:10px;">
-                <div class="stat-card-title">${opText} · ${CONFIG.operations[hw.operation] ? levelText(CONFIG.operations[hw.operation], hw.digits) : t("levelLabel")(hw.digits)}</div>
+                <div class="hw-card-top">
+                  <div class="stat-card-title">${opText} · ${CONFIG.operations[hw.operation] ? levelText(CONFIG.operations[hw.operation], hw.digits) : t("levelLabel")(hw.digits)}</div>
+                  ${hwDel}
+                </div>
                 <div style="font-size:13px;color:var(--hint);">${t("homeworkCompletionCount")(doneCount, hw.completion.length)}</div>
               </div>`;
           }
@@ -4015,6 +4048,7 @@ async function renderGroupDetail() {
         try { await navigator.clipboard.writeText(g.join_code); } catch (e) {}
       };
     }
+    bindHomeworkDeleteBtns();
     document.querySelectorAll(".homework-start-btn").forEach((el) => {
       el.onclick = () => startHomeworkTest(parseInt(el.dataset.hw, 10));
     });
@@ -4095,6 +4129,59 @@ function taskLevelText(task) {
 
 function taskScoreClass(pct) {
   return pct >= 70 ? "good" : pct >= 40 ? "mid" : "bad";
+}
+
+// ---------- Bosh admin: barcha uy vazifalari (ko'rish va o'chirish) ----------
+function bindHomeworkDeleteBtns() {
+  document.querySelectorAll(".hw-delete-btn").forEach((el) => {
+    el.onclick = async (ev) => {
+      ev.stopPropagation();
+      if (!confirm(t("homeworkDeleteConfirm"))) return;
+      el.disabled = true;
+      try {
+        await api(`/api/admin/homework/${el.dataset.hw}`, { method: "DELETE" });
+        render();
+      } catch (e) {
+        el.disabled = false;
+        alert(e.message);
+      }
+    };
+  });
+}
+
+async function renderAdminHomework() {
+  appEl.innerHTML = `${header(t("allHomeworkTitle"), null, true)}<div class="empty-state">${t("loading")}</div>`;
+  bindHeaderControls();
+  try {
+    const res = await api("/api/admin/homework");
+    const cards = res.homework.length
+      ? res.homework.map((hw) => {
+          const op = CONFIG.operations[hw.operation] || {};
+          const icon = iconHtml(`operation__${hw.operation}`, OP_EMOJI[hw.operation] || op.symbol || "📚", op.color || "#6d3fe0", "width:44px;height:44px;font-size:20px;");
+          const level = CONFIG.operations[hw.operation] ? levelText(CONFIG.operations[hw.operation], hw.digits) : t("levelLabel")(hw.digits);
+          const owner = `${hw.owner.last_name} ${hw.owner.first_name}`.trim() || "—";
+          return `
+            <div class="task-card">
+              <div class="task-card-top">
+                ${icon}
+                <div class="task-card-text">
+                  <div class="title">${escapeHtml(opLabel(hw.operation))}</div>
+                  <div class="desc">${escapeHtml(level)} · ${t("taskQuestionsTime")(hw.question_count, timeLabel(hw.time_per_q))}</div>
+                </div>
+                <button class="task-delete-btn hw-delete-btn" data-hw="${hw.id}" type="button" aria-label="delete">🗑</button>
+              </div>
+              <div class="task-user">${escapeHtml(t("hwGroupLine")(hw.group.name, owner))}</div>
+              <div class="task-status"><span class="task-done-meta">${t("hwDoneOf")(hw.done_count, hw.member_count)}</span></div>
+            </div>`;
+        }).join("")
+      : `<div class="empty-state">${t("noHomeworkAll")}</div>`;
+    appEl.innerHTML = `${header(t("allHomeworkTitle"), null, true)}${cards}`;
+    bindHeaderControls();
+    bindHomeworkDeleteBtns();
+  } catch (e) {
+    appEl.innerHTML = `${header(t("allHomeworkTitle"), null, true)}<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    bindHeaderControls();
+  }
 }
 
 function taskCardHtml(task, forAdmin) {
