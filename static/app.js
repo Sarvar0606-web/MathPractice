@@ -121,18 +121,45 @@ function storeTheme(theme) {
   } catch (e) {}
 }
 
+// "auto" (tizim bo'yicha) tanlanganda qaysi tema ishlatilishini aniqlaydi:
+// avval Telegram'ning o'z sxemasi (tg.colorScheme), u bo'lmasa brauzer/tizim
+// sozlamasi (prefers-color-scheme).
+function resolveTheme(theme) {
+  if (theme === "light" || theme === "dark") return theme;
+  if (tg && (tg.colorScheme === "dark" || tg.colorScheme === "light")) return tg.colorScheme;
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 function applyTheme(theme) {
-  // "auto" — hech qanday data-theme qo'yilmaydi, shunda CSS
-  // tizim/Telegram tungi rejimini o'zi aniqlaydi (prefers-color-scheme).
-  if (theme === "light" || theme === "dark") {
-    document.documentElement.setAttribute("data-theme", theme);
-  } else {
-    document.documentElement.removeAttribute("data-theme");
+  // <html data-theme> DOIM aniq "light" yoki "dark" bo'ladi — CSS'dagi
+  // barcha ranglar faqat shu atributga bog'liq (Telegram ranglari
+  // aralashib, oq fonda oq matn chiqib qolmasligi uchun).
+  const effective = resolveTheme(theme);
+  document.documentElement.setAttribute("data-theme", effective);
+
+  // Telegram'ning yuqori paneli va fonini ham ilova temasiga moslaymiz.
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  if (tg && bg) {
+    try { tg.setHeaderColor && tg.setHeaderColor(bg); } catch (e) {}
+    try { tg.setBackgroundColor && tg.setBackgroundColor(bg); } catch (e) {}
+    try { tg.setBottomBarColor && tg.setBottomBarColor(bg); } catch (e) {}
   }
 }
 
 let THEME = loadStoredTheme();
 applyTheme(THEME);
+
+// "Tizim bo'yicha" rejimida Telegram yoki telefon temasi o'zgarsa —
+// ilova ham darhol moslashadi.
+if (tg && tg.onEvent) {
+  tg.onEvent("themeChanged", () => { if (THEME === "auto") applyTheme(THEME); });
+}
+if (window.matchMedia) {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const onMq = () => { if (THEME === "auto") applyTheme(THEME); };
+  if (mq.addEventListener) mq.addEventListener("change", onMq);
+  else if (mq.addListener) mq.addListener(onMq);
+}
 
 function setTheme(theme) {
   THEME = theme;
@@ -1475,9 +1502,6 @@ const GEO_DIAGRAM_OPS = new Set(["geo_perimeter", "geo_area", "geo_triangle", "g
 
 function geoDiagramSvg(q) {
   if (!GEO_DIAGRAM_OPS.has(q.operation)) return "";
-  const stroke = "#6366f1";
-  const fillLight = "#6366f11a";
-  const label = "#1e293b";
   const wrap = (inner) => `<div class="geo-diagram"><svg viewBox="0 0 220 140" width="100%" height="130" xmlns="http://www.w3.org/2000/svg">${inner}</svg></div>`;
 
   switch (q.operation) {
@@ -1485,44 +1509,44 @@ function geoDiagramSvg(q) {
     case "geo_area": {
       const x = 30, y = 20, w = 160, h = 85;
       return wrap(`
-        <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fillLight}" stroke="${stroke}" stroke-width="3"/>
-        <text x="${x + w / 2}" y="${y - 8}" text-anchor="middle" font-size="15" fill="${label}">${escapeHtml(String(q.a))}</text>
-        <text x="${x - 14}" y="${y + h / 2 + 5}" text-anchor="middle" font-size="15" fill="${label}">${escapeHtml(String(q.b))}</text>
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" class="geo-shape" stroke-width="3"/>
+        <text x="${x + w / 2}" y="${y - 8}" text-anchor="middle" font-size="15" class="geo-label">${escapeHtml(String(q.a))}</text>
+        <text x="${x - 14}" y="${y + h / 2 + 5}" text-anchor="middle" font-size="15" class="geo-label">${escapeHtml(String(q.b))}</text>
       `);
     }
     case "geo_triangle": {
       const base = [[20, 115], [190, 115]];
       const apex = [105, 20];
       return wrap(`
-        <polygon points="${base[0].join(",")} ${base[1].join(",")} ${apex.join(",")}" fill="${fillLight}" stroke="${stroke}" stroke-width="3"/>
-        <line x1="${apex[0]}" y1="${apex[1]}" x2="${apex[0]}" y2="115" stroke="${stroke}" stroke-width="1.5" stroke-dasharray="4,3"/>
-        <text x="105" y="132" text-anchor="middle" font-size="15" fill="${label}">${escapeHtml(String(q.a))}</text>
-        <text x="${apex[0] + 14}" y="70" text-anchor="middle" font-size="15" fill="${label}">${escapeHtml(String(q.b))}</text>
+        <polygon points="${base[0].join(",")} ${base[1].join(",")} ${apex.join(",")}" class="geo-shape" stroke-width="3"/>
+        <line x1="${apex[0]}" y1="${apex[1]}" x2="${apex[0]}" y2="115" class="geo-line" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="105" y="132" text-anchor="middle" font-size="15" class="geo-label">${escapeHtml(String(q.a))}</text>
+        <text x="${apex[0] + 14}" y="70" text-anchor="middle" font-size="15" class="geo-label">${escapeHtml(String(q.b))}</text>
       `);
     }
     case "geo_quad": {
       return wrap(`
-        <polygon points="60,20 160,20 200,115 20,115" fill="${fillLight}" stroke="${stroke}" stroke-width="3"/>
-        <line x1="60" y1="20" x2="60" y2="115" stroke="${stroke}" stroke-width="1.5" stroke-dasharray="4,3"/>
-        <text x="110" y="12" text-anchor="middle" font-size="15" fill="${label}">${escapeHtml(String(q.a))}</text>
-        <text x="110" y="132" text-anchor="middle" font-size="15" fill="${label}">${escapeHtml(String(q.b))}</text>
-        <text x="46" y="70" text-anchor="middle" font-size="15" fill="${label}">${escapeHtml(String(q.c))}</text>
+        <polygon points="60,20 160,20 200,115 20,115" class="geo-shape" stroke-width="3"/>
+        <line x1="60" y1="20" x2="60" y2="115" class="geo-line" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="110" y="12" text-anchor="middle" font-size="15" class="geo-label">${escapeHtml(String(q.a))}</text>
+        <text x="110" y="132" text-anchor="middle" font-size="15" class="geo-label">${escapeHtml(String(q.b))}</text>
+        <text x="46" y="70" text-anchor="middle" font-size="15" class="geo-label">${escapeHtml(String(q.c))}</text>
       `);
     }
     case "geo_circle": {
       return wrap(`
-        <circle cx="110" cy="70" r="55" fill="${fillLight}" stroke="${stroke}" stroke-width="3"/>
-        <line x1="110" y1="70" x2="165" y2="70" stroke="${stroke}" stroke-width="2"/>
-        <circle cx="110" cy="70" r="2.5" fill="${stroke}"/>
-        <text x="137" y="62" text-anchor="middle" font-size="15" fill="${label}">${escapeHtml(String(q.a))}</text>
+        <circle cx="110" cy="70" r="55" class="geo-shape" stroke-width="3"/>
+        <line x1="110" y1="70" x2="165" y2="70" class="geo-line" stroke-width="2"/>
+        <circle cx="110" cy="70" r="2.5" class="geo-dot"/>
+        <text x="137" y="62" text-anchor="middle" font-size="15" class="geo-label">${escapeHtml(String(q.a))}</text>
       `);
     }
     case "geo_pythagoras": {
       return wrap(`
-        <polygon points="30,115 190,115 30,25" fill="${fillLight}" stroke="${stroke}" stroke-width="3"/>
-        <polyline points="30,100 45,100 45,115" fill="none" stroke="${stroke}" stroke-width="1.5"/>
-        <text x="110" y="132" text-anchor="middle" font-size="15" fill="${label}">${escapeHtml(String(q.a))}</text>
-        <text x="14" y="72" text-anchor="middle" font-size="15" fill="${label}">${escapeHtml(String(q.b))}</text>
+        <polygon points="30,115 190,115 30,25" class="geo-shape" stroke-width="3"/>
+        <polyline points="30,100 45,100 45,115" class="geo-line" stroke-width="1.5"/>
+        <text x="110" y="132" text-anchor="middle" font-size="15" class="geo-label">${escapeHtml(String(q.a))}</text>
+        <text x="14" y="72" text-anchor="middle" font-size="15" class="geo-label">${escapeHtml(String(q.b))}</text>
       `);
     }
     default:
@@ -1752,7 +1776,7 @@ function renderRegister() {
         <select id="f_year">${optionsRange(2025, 1950, true)}</select>
       </div>
     </div>
-    <div id="reg-error" style="color:var(--red);font-size:13px;margin-bottom:10px;"></div>
+    <div id="reg-error" style="color:var(--red-text);font-size:13px;margin-bottom:10px;"></div>
     <button class="btn btn-primary" id="btn-register">${t("continueBtn")}</button>
   `;
   bindHeaderControls();
@@ -3415,7 +3439,7 @@ async function renderGroupDetail() {
             <div class="stat-card" style="margin-bottom:10px;">
               <div class="stat-card-title">${opText} · ${t("levelLabel")(hw.digits)}</div>
               ${done
-                ? `<div style="color:var(--green,#16a34a);font-size:13.5px;">✅ ${t("homeworkDoneLabel")(hw.my_status.correct_count, hw.my_status.total_questions)}</div>`
+                ? `<div style="color:var(--green-text);font-size:13.5px;font-weight:600;">✅ ${t("homeworkDoneLabel")(hw.my_status.correct_count, hw.my_status.total_questions)}</div>`
                 : `<button class="btn btn-success homework-start-btn" data-hw="${hw.id}" style="margin-top:6px;">${t("homeworkStartBtn")}</button>`}
             </div>`;
         }).join("")
