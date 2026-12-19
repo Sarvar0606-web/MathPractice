@@ -6,3 +6,4 @@ data/backups/
 logs/*.log
 .venv/
 venv/
+tools/
