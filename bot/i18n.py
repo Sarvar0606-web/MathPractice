@@ -14,10 +14,14 @@ BOT_TEXTS = {
             "Iltimos, .env faylida WEBAPP_URL ni to'g'ri HTTPS manzilga sozlang."
         ),
         "greeting": (
-            "Assalomu alaykum! 👋\n\n"
-            "Bu bot orqali matematik testlarni Mini App ichida yechishingiz mumkin.\n"
-            "Boshlash uchun quyidagi tugmani bosing 👇"
+            "🎉 Xush kelibsiz, {name}!\n\n"
+            "MathBot bilan matematik testlar yechib, bilimingizni mustahkamlang 🧮\n\n"
+            "📚 Arifmetikadan Mantiqiy masalalargacha — 8 ta mavzu\n"
+            "🔥 Kundalik seriya, yutuqlar va reyting\n"
+            "🤝 Do'stlaringizni taklif qiling va duel qiling\n\n"
+            "Boshlash uchun pastdagi tugmani bosing 👇"
         ),
+        "greeting_default_name": "do'stim",
         "admin_suffix": "\n\n🛡 Siz admin sifatida barcha foydalanuvchilar natijalarini ko'ra olasiz.",
         "referral_welcome": "\n\n🎁 Do'stingiz taklifi orqali keldingiz!",
         "help": (
@@ -36,10 +40,14 @@ BOT_TEXTS = {
             "Пожалуйста, укажите корректный HTTPS-адрес в файле .env."
         ),
         "greeting": (
-            "Здравствуйте! 👋\n\n"
-            "С помощью этого бота вы можете решать математические тесты в Mini App.\n"
+            "🎉 Добро пожаловать, {name}!\n\n"
+            "С MathBot вы можете решать математические тесты и улучшать свои знания 🧮\n\n"
+            "📚 8 тем — от арифметики до логических задач\n"
+            "🔥 Ежедневные серии, достижения и рейтинг\n"
+            "🤝 Приглашайте друзей и соревнуйтесь в дуэлях\n\n"
             "Нажмите кнопку ниже, чтобы начать 👇"
         ),
+        "greeting_default_name": "друг",
         "admin_suffix": "\n\n🛡 Вы администратор и можете видеть результаты всех пользователей.",
         "referral_welcome": "\n\n🎁 Вы пришли по приглашению друга!",
         "help": (
@@ -58,10 +66,14 @@ BOT_TEXTS = {
             "Please set a valid HTTPS URL in the .env file."
         ),
         "greeting": (
-            "Hello! 👋\n\n"
-            "With this bot you can solve math tests inside the Mini App.\n"
+            "🎉 Welcome, {name}!\n\n"
+            "With MathBot you can practice math tests and sharpen your skills 🧮\n\n"
+            "📚 8 topics — from arithmetic to logic problems\n"
+            "🔥 Daily streaks, achievements and a leaderboard\n"
+            "🤝 Invite friends and challenge them to duels\n\n"
             "Tap the button below to get started 👇"
         ),
+        "greeting_default_name": "friend",
         "admin_suffix": "\n\n🛡 You are an admin and can see all users' results.",
         "referral_welcome": "\n\n🎁 You joined via a friend's invite!",
         "help": (

@@ -30,7 +30,8 @@ def _handle_start(chat_id: int, user: dict, payload: str):
         return
 
     is_admin = crud.is_admin(telegram_id)
-    text = bot_text(lang, "greeting")
+    name = (user.get("first_name") or "").strip() or bot_text(lang, "greeting_default_name")
+    text = bot_text(lang, "greeting").format(name=name)
     if is_new_referral:
         text += bot_text(lang, "referral_welcome")
     if is_admin:
