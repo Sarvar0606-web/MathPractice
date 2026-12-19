@@ -278,7 +278,12 @@ def recommend_level():
 
     ratio = last["correct_count"] / last["total_questions"]
     level = last["digits"]
-    if ratio >= 0.85 and level < MAX_DIGITS:
+    # Bo'limning o'z chegarasi bo'lsa (masalan boshlang'ich sinflar: 1-4-sinf)
+    section_key = OPERATIONS[operation].get("section")
+    section = next((s for s in SECTIONS if s["key"] == section_key), {})
+    max_level = section.get("max_level", MAX_DIGITS)
+    level = min(level, max_level)
+    if ratio >= 0.85 and level < max_level:
         suggested = level + 1
     elif ratio < 0.5 and level > MIN_DIGITS:
         suggested = level - 1

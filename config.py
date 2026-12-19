@@ -89,6 +89,18 @@ TIME_OPTIONS = [
 # ("section") tegishli — shu orqali frontend menyusi guruhlanadi.
 SECTIONS = [
     {
+        # Boshlang'ich sinflar: daraja o'rniga SINF tanlanadi (1-4-sinf).
+        # "max_level" — bu bo'limda tanlash mumkin bo'lgan eng yuqori daraja,
+        # "level_kind": "grade" — frontendda "N-daraja" o'rniga "N-sinf" deb yoziladi.
+        "key": "primary",
+        "label": "Boshlang'ich sinflar",
+        "icon": "🎒",
+        "color": "#f59e0b",
+        "desc": "1-4-sinf: sanash, soat, jadval, matnli masalalar",
+        "max_level": 4,
+        "level_kind": "grade",
+    },
+    {
         "key": "arithmetic",
         "label": "Arifmetika",
         "icon": "🧮",
@@ -154,6 +166,15 @@ ACHIEVEMENTS = [
 ]
 
 OPERATIONS = {
+    "prim_count": {"label": "Sanash", "symbol": "123", "color": "#f59e0b", "icon": "count", "section": "primary"},
+    "prim_add_sub": {"label": "Qo'shish va ayirish", "symbol": "±", "color": "#22c55e", "icon": "plus", "section": "primary"},
+    "prim_mul_table": {"label": "Ko'paytirish jadvali", "symbol": "×", "color": "#3b82f6", "icon": "times", "section": "primary"},
+    "prim_compare": {"label": "Katta-kichik", "symbol": "<>", "color": "#8b5cf6", "icon": "compare", "section": "primary"},
+    "prim_clock": {"label": "Soat", "symbol": "🕒", "color": "#0ea5e9", "icon": "clock", "section": "primary"},
+    "prim_word": {"label": "Matnli masalalar", "symbol": "📖", "color": "#ec4899", "icon": "word", "section": "primary"},
+    "prim_shapes": {"label": "Shakllar", "symbol": "△", "color": "#10b981", "icon": "shapes", "section": "primary"},
+    "prim_sequence": {"label": "Ketma-ketlik", "symbol": "…", "color": "#f97316", "icon": "sequence", "section": "primary"},
+
     "add": {"label": "Qo'shish", "symbol": "+", "color": "#22c55e", "icon": "plus", "section": "arithmetic"},
     "sub": {"label": "Ayirish", "symbol": "−", "color": "#f97316", "icon": "minus", "section": "arithmetic"},
     "mul": {"label": "Ko'paytirish", "symbol": "×", "color": "#3b82f6", "icon": "times", "section": "arithmetic"},

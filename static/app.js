@@ -28,7 +28,17 @@ const OP_EMOJI = {
   stat_mean: "📊", stat_median: "🎚️", stat_mode: "🏆", stat_probability: "🎲",
   stat_combinatorics: "🔢",
   logic_sequence: "🔢", logic_odd_one_out: "🧐", logic_age: "👤", logic_comparison: "⚖️",
+  prim_count: "🍎", prim_add_sub: "➕", prim_mul_table: "✖️", prim_compare: "🐊",
+  prim_clock: "🕒", prim_word: "📖", prim_shapes: "🔺", prim_sequence: "🐾",
 };
+
+// ---------- Boshlang'ich sinflar uchun umumiy ma'lumotlar ----------
+// Indekslar backend (logic/primary_questions.py) bilan bir xil bo'lishi shart.
+const PRIMARY_EMOJIS = ["🍎", "⭐", "🎈", "🐟", "🌸", "🚗", "🍬", "⚽", "🐥", "📚"];
+const PRIMARY_SHAPES = ["circle", "triangle", "square", "rectangle", "pentagon", "hexagon"];
+const PRIMARY_NAMES = ["Ali", "Malika", "Sardor", "Nodira"];
+// Savoli katta harflar bilan, markazda ko'rsatiladigan (misol ko'rinishidagi) amallar
+const KID_EXPR_OPS = new Set(["prim_add_sub", "prim_mul_table", "prim_compare", "prim_sequence"]);
 
 const SUPERSCRIPT_DIGITS = { 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
 function superscript(n) {
@@ -62,7 +72,7 @@ function formatLinearExpr(k, b) {
 
 // Bu amallarning javob variantlari bitta belgi/qisqa satr (masalan "<", ">", "=")
 // bo'lgani uchun javob tugmalarida kattaroq shrift ishlatiladi.
-const BIG_CHOICE_OPS = new Set(["compare", "frac_compare"]);
+const BIG_CHOICE_OPS = new Set(["compare", "frac_compare", "prim_compare"]);
 
 // Bular to'liq gap (masala) shaklida so'raladi — matn kichikroq va chapga
 // tekislangan holda ko'rsatiladi.
@@ -75,6 +85,7 @@ const WORD_PROBLEM_OPS = new Set([
   "func_linear", "func_quadratic", "func_graph", "func_value", "func_zeros",
   "stat_mean", "stat_median", "stat_mode", "stat_probability", "stat_combinatorics",
   "logic_age", "logic_comparison",
+  "prim_count", "prim_clock", "prim_word", "prim_shapes",
 ]);
 
 // "= ?" qo'shilmaydigan amallar (natija emas, aylantirish/qisqartirish so'raladi,
@@ -337,8 +348,25 @@ const I18N = {
     noUsername: "username yo'q",
     testsCountSuffix: (n) => `${n} ta test`,
     levelLabel: (d) => `${d}-daraja`,
+    gradeLabel: (d) => `${d}-sinf`,
+    chooseGradeSubtitle: "Nechanchi sinfda o'qiysan?",
+    shapeNames: { circle: "Doira", triangle: "Uchburchak", square: "Kvadrat", rectangle: "To'g'ri to'rtburchak", pentagon: "Beshburchak", hexagon: "Oltiburchak" },
+    primaryHints: {
+      prim_count: "Qatorlab sana: har bir qatordagilarni qo'shib chiq.",
+      prim_add_sub: "Barmoqlaringda yoki sonlar chizig'ida sanab ko'r.",
+      prim_mul_table: "Ko'paytirish — bir xil sonni bir necha marta qo'shish: 3 × 4 = 3 + 3 + 3 + 3.",
+      prim_compare: "Avval ikkala tomonni hisobla. Timsoh og'zi doim kattaroq son tomonga ochiladi 🐊",
+      prim_clock: "Qisqa strelka — soatni, uzun strelka — daqiqani ko'rsatadi.",
+      prim_word: "Masalani diqqat bilan o'qi: ko'paydimi yoki kamaydimi?",
+      prim_shapes: "Burchaklarni (uchlarni) barmog'ing bilan sanab chiq.",
+      prim_sequence: "Qo'shni sonlar orasidagi farqni top.",
+    },
+    starsTitle: ["Yana bir urinib ko'r! 💪", "Yaxshi! 👍", "Zo'r! 🎉", "Barakalla! 🏆"],
     digitLabel: (d) => `${d} xonali`,
     operations: {
+      prim_count: "Sanash", prim_add_sub: "Qo'shish va ayirish", prim_mul_table: "Ko'paytirish jadvali",
+      prim_compare: "Katta-kichik", prim_clock: "Soat", prim_word: "Matnli masalalar",
+      prim_shapes: "Shakllar", prim_sequence: "Ketma-ketlik",
       mixed_exam: "Aralash / DTM imtihon", mistake_review: "Xatolarni qayta ko'rish",
       add: "Qo'shish", sub: "Ayirish", mul: "Ko'paytirish", div: "Bo'lish", compare: "Solishtirish",
       arith_order: "Amal tartibi", arith_remainder: "Qoldiqli bo'lish", arith_negative: "Manfiy sonlar",
@@ -362,6 +390,7 @@ const I18N = {
       logic_age: "Yosh masalalari", logic_comparison: "Taqqoslash",
     },
     sections: {
+      primary: { label: "Boshlang'ich sinflar", desc: "1–4-sinf: sanash, soat, jadval, matnli masalalar" },
       arithmetic: { label: "Arifmetika", desc: "Qo'shish, ayirish, ko'paytirish, bo'lish, solishtirish" },
       fractions: { label: "Kasrlar", desc: "Kasrlar ustida amallar" },
       percent: { label: "Foizlar", desc: "Foizlar bilan bog'liq masalalar" },
@@ -372,6 +401,7 @@ const I18N = {
       logic: { label: "Mantiqiy masalalar", desc: "Ketma-ketlik, ortiqchasini topish, yosh va taqqoslash masalalari" },
     },
     sectionCardDesc: {
+      primary: "1–4-sinf uchun",
       fractions: "Kasrlar ustida", percent: "Foizlar ustida",
       algebra: "Algebraik ifodalar ustida", geometry: "Geometrik masalalar ustida",
       functions: "Funksiyalar ustida", statistics: "Ehtimollik va statistika ustida",
@@ -380,6 +410,10 @@ const I18N = {
     },
     timeOptions: { 30: "30 soniya", 60: "1 daqiqa", 120: "2 daqiqa", 180: "3 daqiqa", 300: "5 daqiqa", 0: "Vaqtsiz" },
     instructions: {
+      prim_add_sub: "Hisobla:",
+      prim_mul_table: "Hisobla:",
+      prim_compare: "Qaysi belgi to'g'ri: <, > yoki = ?",
+      prim_sequence: "Qaysi son yashiringan?",
       frac_simplify: "Kasrni qisqartiring:",
       frac_mixed: "Aralash songa aylantiring:",
       frac_decimal: "O'nli kasrga aylantiring:",
@@ -389,6 +423,23 @@ const I18N = {
     profitLossWords: { profit: "foyda", loss: "zarar" },
     remainderWord: "qoldiq",
     sentences: {
+      prim_count: (q) => `Rasmda nechta ${PRIMARY_EMOJIS[q.extra[0]]} bor? Sanab ko'r!`,
+      prim_clock: () => "Soat necha bo'ldi?",
+      prim_shapes: (q) => q.a === 0 ? "Bu qanday shakl?"
+        : q.a === 1 ? "Bu shaklning nechta burchagi bor?"
+        : `Shaklning har bir tomoni <b>${q.c} sm</b>. Perimetri necha sm?`,
+      prim_word: (q) => {
+        const e = PRIMARY_EMOJIS[q.c] || "🍎";
+        const n = PRIMARY_NAMES[q.c % 4];
+        switch (q.d) {
+          case 0: return `${n}da <b>${q.a}</b> ta ${e} bor edi. Unga yana <b>${q.b}</b> ta ${e} berishdi. Endi nechta ${e} bo'ldi?`;
+          case 1: return `Savatda <b>${q.a}</b> ta ${e} bor edi. Shundan <b>${q.b}</b> tasini olishdi. Nechta ${e} qoldi?`;
+          case 2: return `Har bir qutida <b>${q.a}</b> ta ${e} bor. <b>${q.b}</b> ta qutida jami nechta ${e} bor?`;
+          case 3: return `<b>${q.a}</b> ta ${e}ni <b>${q.b}</b> ta bolaga teng bo'lishdi. Har biriga nechta ${e} tegdi?`;
+          case 4: return `${n} do'kondan daftar (<b>${q.a}</b> so'm) va ruchka (<b>${q.b}</b> so'm) oldi. Hammasi bo'lib necha so'm to'ladi?`;
+          default: return `${n}da <b>${q.a}</b> so'm bor edi. U <b>${q.b}</b> so'mlik kitob oldi. Necha so'm qoldi?`;
+        }
+      },
       frac_basic: (q) => `Butun narsa <b>${q.b}</b> ta teng bo'lakka bo'lingan, shundan <b>${q.a}</b> tasi olingan. Bu qanday kasr bilan ifodalanadi?`,
       func_linear: (q) => `y = ${formatLinearExpr(q.a, q.b)} funksiyasida x = ${q.c} bo'lganda, y ning qiymatini toping.`,
       func_quadratic: (q) => `y = ${formatQuadraticExpr(q.a, q.b, q.c)} funksiyasida x = ${q.d} bo'lganda, y ning qiymatini toping.`,
@@ -689,8 +740,25 @@ const I18N = {
     noUsername: "нет username",
     testsCountSuffix: (n) => `тестов: ${n}`,
     levelLabel: (d) => `${d}-уровень`,
+    gradeLabel: (d) => `${d} класс`,
+    chooseGradeSubtitle: "В каком ты классе?",
+    shapeNames: { circle: "Круг", triangle: "Треугольник", square: "Квадрат", rectangle: "Прямоугольник", pentagon: "Пятиугольник", hexagon: "Шестиугольник" },
+    primaryHints: {
+      prim_count: "Считай по рядам и сложи их.",
+      prim_add_sub: "Посчитай на пальцах или на числовой прямой.",
+      prim_mul_table: "Умножение — это сложение одинаковых чисел: 3 × 4 = 3 + 3 + 3 + 3.",
+      prim_compare: "Сначала вычисли обе части. Пасть крокодила открыта к большему числу 🐊",
+      prim_clock: "Короткая стрелка показывает часы, длинная — минуты.",
+      prim_word: "Прочитай внимательно: стало больше или меньше?",
+      prim_shapes: "Посчитай углы (вершины) пальцем.",
+      prim_sequence: "Найди разницу между соседними числами.",
+    },
+    starsTitle: ["Попробуй ещё раз! 💪", "Хорошо! 👍", "Отлично! 🎉", "Молодец! 🏆"],
     digitLabel: (d) => `${d}-значные`,
     operations: {
+      prim_count: "Счёт", prim_add_sub: "Сложение и вычитание", prim_mul_table: "Таблица умножения",
+      prim_compare: "Больше-меньше", prim_clock: "Часы", prim_word: "Задачи",
+      prim_shapes: "Фигуры", prim_sequence: "Последовательность",
       mixed_exam: "Смешанный / DTM экзамен", mistake_review: "Повторение ошибок",
       add: "Сложение", sub: "Вычитание", mul: "Умножение", div: "Деление", compare: "Сравнение",
       arith_order: "Порядок действий", arith_remainder: "Деление с остатком", arith_negative: "Отрицательные числа",
@@ -714,6 +782,7 @@ const I18N = {
       logic_age: "Задачи на возраст", logic_comparison: "Сравнение",
     },
     sections: {
+      primary: { label: "Начальные классы", desc: "1–4 класс: счёт, часы, таблица, задачи" },
       arithmetic: { label: "Арифметика", desc: "Сложение, вычитание, умножение, деление, сравнение" },
       fractions: { label: "Дроби", desc: "Действия с дробями" },
       percent: { label: "Проценты", desc: "Задачи на проценты" },
@@ -724,6 +793,7 @@ const I18N = {
       logic: { label: "Логические задачи", desc: "Последовательности, лишнее число, задачи на возраст и сравнение" },
     },
     sectionCardDesc: {
+      primary: "Для 1–4 классов",
       fractions: "Действия с дробями", percent: "Задачи на проценты",
       algebra: "Алгебраические выражения", geometry: "Геометрические задачи",
       functions: "Работа с функциями", statistics: "Вероятность и статистика",
@@ -732,6 +802,10 @@ const I18N = {
     },
     timeOptions: { 30: "30 секунд", 60: "1 минута", 120: "2 минуты", 180: "3 минуты", 300: "5 минут", 0: "Без ограничения" },
     instructions: {
+      prim_add_sub: "Вычисли:",
+      prim_mul_table: "Вычисли:",
+      prim_compare: "Какой знак верный: <, > или = ?",
+      prim_sequence: "Какое число спряталось?",
       frac_simplify: "Сократите дробь:",
       frac_mixed: "Преобразуйте в смешанное число:",
       frac_decimal: "Преобразуйте в десятичную дробь:",
@@ -741,6 +815,23 @@ const I18N = {
     profitLossWords: { profit: "прибыль", loss: "убыток" },
     remainderWord: "остаток",
     sentences: {
+      prim_count: (q) => `Сколько ${PRIMARY_EMOJIS[q.extra[0]]} на картинке? Посчитай!`,
+      prim_clock: () => "Который час?",
+      prim_shapes: (q) => q.a === 0 ? "Как называется эта фигура?"
+        : q.a === 1 ? "Сколько углов у этой фигуры?"
+        : `Каждая сторона фигуры — <b>${q.c} см</b>. Чему равен периметр (в см)?`,
+      prim_word: (q) => {
+        const e = PRIMARY_EMOJIS[q.c] || "🍎";
+        const n = PRIMARY_NAMES[q.c % 4];
+        switch (q.d) {
+          case 0: return `У ${n} было <b>${q.a}</b> ${e}. Ему дали ещё <b>${q.b}</b> ${e}. Сколько ${e} стало?`;
+          case 1: return `В корзине было <b>${q.a}</b> ${e}. Из них взяли <b>${q.b}</b>. Сколько ${e} осталось?`;
+          case 2: return `В каждой коробке <b>${q.a}</b> ${e}. Сколько ${e} в <b>${q.b}</b> коробках?`;
+          case 3: return `<b>${q.a}</b> ${e} поровну разделили между <b>${q.b}</b> детьми. Сколько ${e} досталось каждому?`;
+          case 4: return `${n} купил(а) тетрадь (<b>${q.a}</b> сум) и ручку (<b>${q.b}</b> сум). Сколько сумов он(а) заплатил(а)?`;
+          default: return `У ${n} было <b>${q.a}</b> сум. Купили книгу за <b>${q.b}</b> сум. Сколько сумов осталось?`;
+        }
+      },
       frac_basic: (q) => `Целое разделено на <b>${q.b}</b> равных частей, из них взято <b>${q.a}</b>. Какой дробью это выражается?`,
       func_linear: (q) => `При y = ${formatLinearExpr(q.a, q.b)}, найдите значение y при x = ${q.c}.`,
       func_quadratic: (q) => `При y = ${formatQuadraticExpr(q.a, q.b, q.c)}, найдите значение y при x = ${q.d}.`,
@@ -1041,8 +1132,25 @@ const I18N = {
     noUsername: "no username",
     testsCountSuffix: (n) => `${n} test(s)`,
     levelLabel: (d) => `Level ${d}`,
+    gradeLabel: (d) => `Grade ${d}`,
+    chooseGradeSubtitle: "Which grade are you in?",
+    shapeNames: { circle: "Circle", triangle: "Triangle", square: "Square", rectangle: "Rectangle", pentagon: "Pentagon", hexagon: "Hexagon" },
+    primaryHints: {
+      prim_count: "Count row by row, then add the rows together.",
+      prim_add_sub: "Count on your fingers or along a number line.",
+      prim_mul_table: "Multiplying is adding the same number again: 3 × 4 = 3 + 3 + 3 + 3.",
+      prim_compare: "Work out both sides first. The crocodile always eats the bigger number 🐊",
+      prim_clock: "The short hand shows the hour, the long hand shows the minutes.",
+      prim_word: "Read carefully: did it get more or less?",
+      prim_shapes: "Count the corners with your finger.",
+      prim_sequence: "Find the difference between neighbouring numbers.",
+    },
+    starsTitle: ["Try again! 💪", "Good job! 👍", "Great! 🎉", "Excellent! 🏆"],
     digitLabel: (d) => `${d} digits`,
     operations: {
+      prim_count: "Counting", prim_add_sub: "Add & subtract", prim_mul_table: "Times tables",
+      prim_compare: "Bigger or smaller", prim_clock: "Telling time", prim_word: "Word problems",
+      prim_shapes: "Shapes", prim_sequence: "Number patterns",
       mixed_exam: "Mixed / DTM exam", mistake_review: "Review mistakes",
       add: "Addition", sub: "Subtraction", mul: "Multiplication", div: "Division", compare: "Comparison",
       arith_order: "Order of operations", arith_remainder: "Division with remainder", arith_negative: "Negative numbers",
@@ -1066,6 +1174,7 @@ const I18N = {
       logic_age: "Age problems", logic_comparison: "Comparison",
     },
     sections: {
+      primary: { label: "Primary school", desc: "Grades 1–4: counting, clocks, tables, word problems" },
       arithmetic: { label: "Arithmetic", desc: "Addition, subtraction, multiplication, division, comparison" },
       fractions: { label: "Fractions", desc: "Operations with fractions" },
       percent: { label: "Percentages", desc: "Percent-related problems" },
@@ -1076,6 +1185,7 @@ const I18N = {
       logic: { label: "Logic problems", desc: "Sequences, odd one out, age and comparison problems" },
     },
     sectionCardDesc: {
+      primary: "For grades 1–4",
       fractions: "Working with fractions", percent: "Working with percentages",
       algebra: "Algebraic expressions", geometry: "Geometry problems",
       functions: "Working with functions", statistics: "Probability and statistics",
@@ -1084,6 +1194,10 @@ const I18N = {
     },
     timeOptions: { 30: "30 seconds", 60: "1 minute", 120: "2 minutes", 180: "3 minutes", 300: "5 minutes", 0: "No limit" },
     instructions: {
+      prim_add_sub: "Work it out:",
+      prim_mul_table: "Work it out:",
+      prim_compare: "Which sign is right: <, > or = ?",
+      prim_sequence: "Which number is hiding?",
       frac_simplify: "Simplify the fraction:",
       frac_mixed: "Convert to a mixed number:",
       frac_decimal: "Convert to a decimal:",
@@ -1093,6 +1207,23 @@ const I18N = {
     profitLossWords: { profit: "profit", loss: "loss" },
     remainderWord: "remainder",
     sentences: {
+      prim_count: (q) => `How many ${PRIMARY_EMOJIS[q.extra[0]]} are in the picture? Count them!`,
+      prim_clock: () => "What time is it?",
+      prim_shapes: (q) => q.a === 0 ? "What is this shape called?"
+        : q.a === 1 ? "How many corners does this shape have?"
+        : `Each side of the shape is <b>${q.c} cm</b>. What is its perimeter (cm)?`,
+      prim_word: (q) => {
+        const e = PRIMARY_EMOJIS[q.c] || "🍎";
+        const n = PRIMARY_NAMES[q.c % 4];
+        switch (q.d) {
+          case 0: return `${n} had <b>${q.a}</b> ${e}. Then got <b>${q.b}</b> more ${e}. How many ${e} now?`;
+          case 1: return `There were <b>${q.a}</b> ${e} in the basket. <b>${q.b}</b> were taken. How many ${e} are left?`;
+          case 2: return `Each box has <b>${q.a}</b> ${e}. How many ${e} are in <b>${q.b}</b> boxes?`;
+          case 3: return `<b>${q.a}</b> ${e} were shared equally among <b>${q.b}</b> children. How many ${e} did each get?`;
+          case 4: return `${n} bought a notebook (<b>${q.a}</b> sum) and a pen (<b>${q.b}</b> sum). How much was paid in total?`;
+          default: return `${n} had <b>${q.a}</b> sum and bought a book for <b>${q.b}</b> sum. How much is left?`;
+        }
+      },
       frac_basic: (q) => `A whole is divided into <b>${q.b}</b> equal parts, and <b>${q.a}</b> of them are taken. What fraction represents this?`,
       func_linear: (q) => `For y = ${formatLinearExpr(q.a, q.b)}, find the value of y when x = ${q.c}.`,
       func_quadratic: (q) => `For y = ${formatQuadraticExpr(q.a, q.b, q.c)}, find the value of y when x = ${q.d}.`,
@@ -1295,6 +1426,10 @@ function instructionFor(op) {
 }
 
 function translateChoiceLabel(op, raw) {
+  if (op === "prim_shapes" && typeof raw === "string" && PRIMARY_SHAPES.includes(raw)) {
+    const names = (I18N[LANG] || I18N.uz).shapeNames;
+    return (names && names[raw]) || raw;
+  }
   if (op === "percent_profit_loss" && typeof raw === "string") {
     const words = (I18N[LANG] || I18N.uz).profitLossWords;
     return raw.replace("foyda", words.profit).replace("zarar", words.loss);
@@ -1321,7 +1456,7 @@ function storeLanguage(lang) {
 }
 
 // ---------- Yozib javob berish rejimi (add/sub/mul/div uchun) ----------
-const TYPED_INPUT_OPS = new Set(["add", "sub", "mul", "div"]);
+const TYPED_INPUT_OPS = new Set(["add", "sub", "mul", "div", "prim_add_sub", "prim_mul_table", "prim_count", "prim_word", "prim_sequence"]);
 const INPUT_MODE_STORAGE_KEY = "mathbot_input_mode";
 
 function loadInputMode() {
@@ -1685,12 +1820,106 @@ const EXPLANATIONS = {
   frac_basic: (q, ans) => `${q.a}/${q.b} = ${ans}`,
   logic_odd_one_out: (q, ans) => `${q.display_text} → ${ans}`,
   logic_comparison: (q, ans) => `${(q.extra || []).join(", ")} → ${ans}`,
+  prim_count: (q, ans) => {
+    const rows = (q.extra || []).slice(1);
+    const same = rows.length > 1 && rows.every((r) => r === rows[0]);
+    if (same) return `${rows.length} × ${rows[0]} = ${ans}`;
+    return rows.length > 1 ? `${rows.join(" + ")} = ${ans}` : `${PRIMARY_EMOJIS[(q.extra || [0])[0]]} × ${ans}`;
+  },
+  prim_add_sub: (q, ans) => (q.display_text || "").replace("?", `<b>${ans}</b>`),
+  prim_mul_table: (q, ans) => (q.display_text || "").replace("?", `<b>${ans}</b>`),
+  prim_compare: (q, ans) => {
+    const filled = (q.display_text || "").replace("◯", `<b>${ans}</b>`);
+    return (q.display_text || "").includes("+") ? `${filled} → ${q.a} ${ans} ${q.b}` : filled;
+  },
+  prim_clock: (q, ans) => `🕒 ${ans}`,
+  prim_word: (q, ans) => {
+    const sign = { 0: "+", 1: "−", 2: "×", 3: ":", 4: "+", 5: "−" }[q.d];
+    return `${q.a} ${sign} ${q.b} = ${ans}`;
+  },
+  prim_shapes: (q, ans) => {
+    if (q.a === 2) return `${PRIMARY_SHAPES[q.b] === "square" ? 4 : 3} × ${q.c} = ${ans}`;
+    if (q.a === 1) return `${ans}`;
+    return null;
+  },
+  prim_sequence: (q, ans) => {
+    const step = q.b === 1 ? `× ${q.a}` : `${q.a > 0 ? "+" : "−"} ${Math.abs(q.a)}`;
+    return `${(q.display_text || "").replace("?", `<b>${ans}</b>`)}  (${step})`;
+  },
 };
+
+// ---------- Boshlang'ich sinflar: rasmli savollar (SVG / emoji) ----------
+function primaryVisualHtml(q, compact) {
+  switch (q.operation) {
+    case "prim_count": {
+      const ex = q.extra || [];
+      const e = PRIMARY_EMOJIS[ex[0]] || "🍎";
+      const rows = ex.slice(1).map((n) => `<div class="kid-count-row">${Array(n).fill(`<span>${e}</span>`).join("")}</div>`).join("");
+      return `<div class="kid-visual kid-count${compact ? " compact" : ""}">${rows}</div>`;
+    }
+    case "prim_clock":
+      return `<div class="kid-visual${compact ? " compact" : ""}">${clockSvg(q.a, q.b)}</div>`;
+    case "prim_shapes":
+      return `<div class="kid-visual${compact ? " compact" : ""}">${shapeSvg(PRIMARY_SHAPES[q.b], q.a === 2 ? q.c : null)}</div>`;
+    default:
+      return "";
+  }
+}
+
+function clockSvg(h, m) {
+  let ticks = "";
+  for (let i = 0; i < 60; i++) {
+    const ang = (i / 60) * 2 * Math.PI;
+    const big = i % 5 === 0;
+    const r1 = big ? 80 : 85, r2 = 90;
+    ticks += `<line x1="${100 + r1 * Math.sin(ang)}" y1="${100 - r1 * Math.cos(ang)}" x2="${100 + r2 * Math.sin(ang)}" y2="${100 - r2 * Math.cos(ang)}" class="${big ? "clk-tick-big" : "clk-tick"}"/>`;
+  }
+  let nums = "";
+  for (let n = 1; n <= 12; n++) {
+    const ang = (n / 12) * 2 * Math.PI;
+    nums += `<text x="${100 + 66 * Math.sin(ang)}" y="${100 - 66 * Math.cos(ang) + 7}" text-anchor="middle" class="clk-num">${n}</text>`;
+  }
+  const minAng = m * 6;
+  const hourAng = (h % 12) * 30 + m * 0.5;
+  return `<svg viewBox="0 0 200 200" width="190" height="190" class="kid-clock" aria-hidden="true">
+    <circle cx="100" cy="100" r="96" class="clk-face"/>
+    ${ticks}${nums}
+    <line x1="100" y1="100" x2="100" y2="52" class="clk-hour" transform="rotate(${hourAng} 100 100)"/>
+    <line x1="100" y1="108" x2="100" y2="26" class="clk-min" transform="rotate(${minAng} 100 100)"/>
+    <circle cx="100" cy="100" r="6" class="clk-center"/>
+  </svg>`;
+}
+
+function shapeSvg(shape, side) {
+  const poly = (n, r, rot) => {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = rot + (i / n) * 2 * Math.PI;
+      pts.push(`${(100 + r * Math.cos(a)).toFixed(1)},${(95 + r * Math.sin(a)).toFixed(1)}`);
+    }
+    return `<polygon points="${pts.join(" ")}" class="kid-shape"/>`;
+  };
+  let body = "";
+  let labelPos = null;
+  switch (shape) {
+    case "circle": body = `<circle cx="100" cy="95" r="70" class="kid-shape"/>`; break;
+    case "triangle": body = `<polygon points="100,20 180,160 20,160" class="kid-shape"/>`; labelPos = [100, 182]; break;
+    case "square": body = `<rect x="35" y="30" width="130" height="130" rx="4" class="kid-shape"/>`; labelPos = [100, 182]; break;
+    case "rectangle": body = `<rect x="15" y="50" width="170" height="95" rx="4" class="kid-shape"/>`; break;
+    case "pentagon": body = poly(5, 75, -Math.PI / 2); break;
+    case "hexagon": body = poly(6, 75, 0); break;
+  }
+  const label = side && labelPos
+    ? `<text x="${labelPos[0]}" y="${labelPos[1]}" text-anchor="middle" class="kid-shape-label">${side} sm</text>` : "";
+  return `<svg viewBox="0 0 200 195" width="180" height="175" aria-hidden="true">${body}${label}</svg>`;
+}
 
 // HINTS: EXPLANATIONS'dan hosil qilingan, javobni oshkor qilmaydigan maslahat
 // (formulaning oxirgi "= javob" yoki "→ javob" qismini olib tashlaydi).
 const NO_HINT_OPS = new Set(["frac_basic"]); // javob formula bilan emas, to'g'ridan-to'g'ri aniqlanadi
 function hintFor(op, q) {
+  const primaryHints = (I18N[LANG] || I18N.uz).primaryHints;
+  if (primaryHints && primaryHints[op]) return primaryHints[op];
   if (NO_HINT_OPS.has(op)) return null;
   const fn = EXPLANATIONS[op];
   if (!fn) return null;
@@ -2072,20 +2301,33 @@ function renderSection() {
 }
 
 // ---------- Xona / daraja tanlash ----------
+// Bo'lim sozlamasi: boshlang'ich sinflarda "daraja" o'rniga "sinf" (1-4).
+function sectionMeta(sectionKey) {
+  return (CONFIG.sections || []).find((x) => x.key === sectionKey) || {};
+}
+function levelText(op, d) {
+  const meta = sectionMeta(op.section);
+  if (meta.level_kind === "grade") return t("gradeLabel")(d);
+  return op.section !== "arithmetic" ? t("levelLabel")(d) : t("digitLabel")(d);
+}
+
 async function renderDigits() {
   const op = CONFIG.operations[state.selection.operation];
   const useLevelWording = op.section !== "arithmetic";
+  const meta = sectionMeta(op.section);
+  const isGrade = meta.level_kind === "grade";
+  const maxLevel = meta.max_level || CONFIG.max_digits;
 
   const renderButtons = (recommended) => {
     const buttons = [];
-    for (let d = CONFIG.min_digits; d <= CONFIG.max_digits; d++) {
-      const label = useLevelWording ? t("levelLabel")(d) : t("digitLabel")(d);
+    for (let d = CONFIG.min_digits; d <= maxLevel; d++) {
+      const label = levelText(op, d);
       const badge = d === recommended ? `<div class="recommend-badge">${t("recommendedBadge")}</div>` : "";
       buttons.push(`<button class="choice-btn${d === recommended ? " recommended" : ""}" data-d="${d}">${badge}${label}</button>`);
     }
     appEl.innerHTML = `
-      ${header(opLabel(state.selection.operation), useLevelWording ? t("chooseLevelSubtitle") : t("chooseDigitsSubtitle"), true)}
-      <div class="choice-grid">${buttons.join("")}</div>
+      ${header(opLabel(state.selection.operation), isGrade ? t("chooseGradeSubtitle") : (useLevelWording ? t("chooseLevelSubtitle") : t("chooseDigitsSubtitle")), true)}
+      <div class="choice-grid${isGrade ? " grade-grid" : ""}">${buttons.join("")}</div>
     `;
     bindHeaderControls();
     document.querySelectorAll(".choice-btn").forEach((el) => {
@@ -2110,13 +2352,12 @@ async function renderDigits() {
 // ---------- Vaqt tanlash ----------
 function renderTime() {
   const op = CONFIG.operations[state.selection.operation];
-  const useLevelWording = op.section !== "arithmetic";
-  const levelText = useLevelWording ? t("levelLabel")(state.selection.digits) : t("digitLabel")(state.selection.digits);
+  const levelText_ = levelText(op, state.selection.digits);
   const buttons = CONFIG.time_options
     .map((tOpt) => `<button class="choice-btn" data-s="${tOpt.seconds}">${timeLabel(tOpt.seconds)}</button>`)
     .join("");
   appEl.innerHTML = `
-    ${header(opLabel(state.selection.operation), t("chooseTimeSubtitle")(levelText), true)}
+    ${header(opLabel(state.selection.operation), t("chooseTimeSubtitle")(levelText_), true)}
     <div class="choice-grid">${buttons}</div>
   `;
   bindHeaderControls();
@@ -2237,7 +2478,8 @@ function renderTest() {
   const wrongPct = t_.total_questions ? (t_.progress.wrong / t_.total_questions) * 100 : 0;
   const instruction = instructionFor(q.operation);
   const bigChoices = BIG_CHOICE_OPS.has(q.operation);
-  const wordProblem = WORD_PROBLEM_OPS.has(q.operation) || !!q.display_text;
+  const kidExpr = KID_EXPR_OPS.has(q.operation);
+  const wordProblem = !kidExpr && (WORD_PROBLEM_OPS.has(q.operation) || !!q.display_text);
 
   appEl.innerHTML = `
     <div class="test-topbar">
@@ -2255,10 +2497,11 @@ function renderTest() {
       </div>
     </div>
     ${state.lastFeedback ? renderFeedbackBanner() : ""}
-    <div class="question-card${wordProblem ? " word-problem" : ""}">
+    <div class="question-card${wordProblem ? " word-problem" : ""}${kidExpr ? " kid-expr" : ""}">
       ${instruction ? `<div class="question-instruction">${instruction}</div>` : ""}
       <div>${questionExprHtml(q)}${questionSuffix(q)}</div>
       ${geoDiagramSvg(q)}
+      ${primaryVisualHtml(q)}
     </div>
     ${renderHintArea(q)}
     ${renderAnswerArea(q, bigChoices)}
@@ -2620,8 +2863,22 @@ function renderTestResult() {
     if (meta) toasts += `<div class="toast-banner achievement">${t("newAchievementToast")(`${meta.icon} ${meta.label}`)}</div>`;
   });
 
+  const lastOp = (t_.question && t_.question.operation) || state.selection.operation || "";
+  let starsHtml = "";
+  if (String(lastOp).startsWith("prim_") && total > 0) {
+    const pct = correct / total;
+    const stars = pct >= 0.9 ? 3 : pct >= 0.7 ? 2 : pct >= 0.4 ? 1 : 0;
+    const titles = (I18N[LANG] || I18N.uz).starsTitle;
+    starsHtml = `
+      <div class="kid-stars">
+        <div class="kid-stars-row">${[0, 1, 2].map((i) => `<span class="kid-star${i < stars ? " on" : ""}" style="animation-delay:${i * 0.18}s">★</span>`).join("")}</div>
+        <div class="kid-stars-title">${titles[stars]}</div>
+      </div>`;
+  }
+
   appEl.innerHTML = `
     ${header(t("testFinishedTitle"))}
+    ${starsHtml}
     <div class="feedback-banner ${good ? "correct" : "wrong"}" style="font-size:18px;padding:22px;">
       ${summaryLine}
     </div>
@@ -2734,6 +2991,7 @@ async function renderResultDetail() {
       return `
         <div class="detail-q-row ${statusClass}">
           <div class="expr">${q.order_index + 1}) ${questionExprHtml(q)}${questionSuffix(q)}</div>
+          ${primaryVisualHtml(q, true)}
           ${line}
           ${timeLine}
         </div>`;
@@ -3558,14 +3816,14 @@ async function renderGroupDetail() {
             const doneCount = hw.completion.filter((c) => c.completed).length;
             return `
               <div class="stat-card" style="margin-bottom:10px;">
-                <div class="stat-card-title">${opText} · ${t("levelLabel")(hw.digits)}</div>
+                <div class="stat-card-title">${opText} · ${CONFIG.operations[hw.operation] ? levelText(CONFIG.operations[hw.operation], hw.digits) : t("levelLabel")(hw.digits)}</div>
                 <div style="font-size:13px;color:var(--hint);">${t("homeworkCompletionCount")(doneCount, hw.completion.length)}</div>
               </div>`;
           }
           const done = hw.my_status.completed;
           return `
             <div class="stat-card" style="margin-bottom:10px;">
-              <div class="stat-card-title">${opText} · ${t("levelLabel")(hw.digits)}</div>
+              <div class="stat-card-title">${opText} · ${CONFIG.operations[hw.operation] ? levelText(CONFIG.operations[hw.operation], hw.digits) : t("levelLabel")(hw.digits)}</div>
               ${done
                 ? `<div style="color:var(--green-text);font-size:13.5px;font-weight:600;">✅ ${t("homeworkDoneLabel")(hw.my_status.correct_count, hw.my_status.total_questions)}</div>`
                 : `<button class="btn btn-success homework-start-btn" data-hw="${hw.id}" style="margin-top:6px;">${t("homeworkStartBtn")}</button>`}

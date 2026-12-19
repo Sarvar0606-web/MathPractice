@@ -1098,6 +1098,78 @@ body.has-bottom-nav #app { padding-bottom: calc(96px + env(safe-area-inset-botto
 .bottom-nav-item.active { color: var(--accent-text); }
 .bottom-nav-item.active .bottom-nav-icon { background: var(--accent-grad); color: #fff; box-shadow: 0 6px 14px rgba(109, 63, 224, 0.3); }
 
+/* ============================================================
+   Boshlang'ich sinflar (bolalar uchun)
+   ============================================================ */
+/* Misol ko'rinishidagi savollar — katta, markazda, o'qish oson */
+.question-card.kid-expr {
+  font-size: 38px;
+  letter-spacing: 1px;
+  padding: 26px 14px 30px;
+  word-spacing: 4px;
+}
+.question-card.kid-expr .question-instruction { font-size: 15px; word-spacing: normal; }
+
+.kid-visual {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.kid-visual.compact { justify-content: flex-start; margin: 6px 0 6px; transform-origin: left top; }
+.kid-visual.compact svg { width: 92px; height: 92px; }
+
+/* Sanash: emoji qatorlari (5 tadan — "o'nlik ramka" uslubida) */
+.kid-count {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+}
+.kid-count-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.kid-count-row span { font-size: 28px; line-height: 1.1; }
+.kid-count.compact { padding: 6px 8px; gap: 2px; align-items: flex-start; }
+.kid-count.compact .kid-count-row span { font-size: 15px; }
+
+/* Soat */
+.kid-clock .clk-face { fill: var(--surface); stroke: var(--accent); stroke-width: 5; }
+.kid-clock .clk-tick { stroke: var(--text-3); stroke-width: 1.5; }
+.kid-clock .clk-tick-big { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.kid-clock .clk-num { fill: var(--text); font-size: 17px; font-weight: 800; font-family: var(--font); }
+.kid-clock .clk-hour { stroke: var(--text); stroke-width: 7; stroke-linecap: round; }
+.kid-clock .clk-min { stroke: var(--accent); stroke-width: 4.5; stroke-linecap: round; }
+.kid-clock .clk-center { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+
+/* Shakllar */
+.kid-shape { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 5; stroke-linejoin: round; }
+.kid-shape-label { fill: var(--text); font-size: 16px; font-weight: 800; font-family: var(--font); }
+
+/* Sinf tanlash — 2 ustun, katta tugmalar */
+.choice-grid.grade-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+.choice-grid.grade-grid .choice-btn { padding: 26px 8px; font-size: 18px; }
+
+/* Natija: yulduzchalar */
+.kid-stars { text-align: center; margin: 2px 0 16px; }
+.kid-stars-row { display: flex; justify-content: center; gap: 10px; }
+.kid-star {
+  font-size: 54px;
+  line-height: 1;
+  color: var(--surface-3);
+  display: inline-block;
+}
+.kid-star.on {
+  color: #f5b400;
+  text-shadow: 0 4px 14px rgba(245, 180, 0, 0.4);
+  animation: star-pop .5s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.kid-star:nth-child(2) { font-size: 66px; transform: translateY(-8px); }
+.kid-star:nth-child(2).on { animation-name: star-pop-mid; }
+.kid-stars-title { margin-top: 8px; font-size: 20px; font-weight: 800; color: var(--text); }
+@keyframes star-pop { from { transform: scale(0.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes star-pop-mid { from { transform: translateY(-8px) scale(0.2); opacity: 0; } to { transform: translateY(-8px) scale(1); opacity: 1; } }
+
 /* Harakatni kamaytirish sozlamasi yoqilgan bo'lsa animatsiyalarsiz */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

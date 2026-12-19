@@ -12,6 +12,8 @@ import math
 import random
 from fractions import Fraction
 
+from logic.primary_questions import PRIMARY_OPS, generate_primary_question
+
 ARITHMETIC_OPS = {
     "add", "sub", "mul", "div", "compare",
     "arith_order", "arith_remainder", "arith_negative",
@@ -1508,6 +1510,8 @@ _SPECIAL_ARITHMETIC_FUNCS = {
 
 
 def generate_question(operation: str, digits: int) -> dict:
+    if operation in PRIMARY_OPS:
+        return generate_primary_question(operation, digits)
     if operation in FRACTION_OPS:
         return _generate_fraction_question(operation, digits)
     if operation in PERCENT_OPS:
