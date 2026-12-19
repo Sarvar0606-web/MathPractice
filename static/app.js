@@ -238,6 +238,21 @@ const I18N = {
     continueBtn: "Davom etish",
     mainGreeting: (name) => `Salom, ${name} 👋`,
     mainSubtitle: "Nima bilan shug'ullanamiz?",
+    homeHello: "Salom,",
+    heroPoints: "Reyting ballari",
+    heroAccuracy: "O'rtacha aniqlik",
+    quickActionsTitle: "Tezkor amallar",
+    topicsTitle: "Mavzular",
+    navHome: "Asosiy",
+    navResults: "Natijalar",
+    navStats: "Statistika",
+    navRating: "Reyting",
+    qaExam: "Imtihon",
+    qaDuel: "Duel",
+    qaGroups: "Guruhlar",
+    qaMistakes: "Xatolar",
+    heroStreak: (n) => `${n} kun`,
+    heroRank: (n) => `${n}-o'rin`,
     mixedExamTitle: "Aralash / DTM imtihon",
     mixedExamDesc: "Turli mavzulardan aralash savollar — DTM uslubida",
     mixedExamTimeSubtitle: "Har bir savol uchun vaqtni tanlang",
@@ -575,6 +590,21 @@ const I18N = {
     continueBtn: "Продолжить",
     mainGreeting: (name) => `Привет, ${name} 👋`,
     mainSubtitle: "Чем займёмся?",
+    homeHello: "Привет,",
+    heroPoints: "Баллы рейтинга",
+    heroAccuracy: "Средняя точность",
+    quickActionsTitle: "Быстрые действия",
+    topicsTitle: "Темы",
+    navHome: "Главная",
+    navResults: "Результаты",
+    navStats: "Статистика",
+    navRating: "Рейтинг",
+    qaExam: "Экзамен",
+    qaDuel: "Дуэль",
+    qaGroups: "Группы",
+    qaMistakes: "Ошибки",
+    heroStreak: (n) => `${n} дн.`,
+    heroRank: (n) => `${n}-е место`,
     mixedExamTitle: "Смешанный / DTM экзамен",
     mixedExamDesc: "Смешанные вопросы из разных тем — в стиле DTM",
     mixedExamTimeSubtitle: "Выберите время на каждый вопрос",
@@ -912,6 +942,21 @@ const I18N = {
     continueBtn: "Continue",
     mainGreeting: (name) => `Hi, ${name} 👋`,
     mainSubtitle: "What shall we work on?",
+    homeHello: "Hello,",
+    heroPoints: "Rating points",
+    heroAccuracy: "Average accuracy",
+    quickActionsTitle: "Quick actions",
+    topicsTitle: "Topics",
+    navHome: "Home",
+    navResults: "Results",
+    navStats: "Stats",
+    navRating: "Rating",
+    qaExam: "Exam",
+    qaDuel: "Duel",
+    qaGroups: "Groups",
+    qaMistakes: "Mistakes",
+    heroStreak: (n) => `${n} days`,
+    heroRank: (n) => `Rank #${n}`,
     mixedExamTitle: "Mixed / DTM exam",
     mixedExamDesc: "Mixed questions from different topics — DTM-style",
     mixedExamTimeSubtitle: "Choose the time per question",
@@ -1204,7 +1249,7 @@ function iconHtml(slotKey, defaultEmoji, color, extraStyle) {
   if (url) {
     return `<img class="icon-badge-img" src="${url}" alt="" style="${style}">`;
   }
-  return `<div class="icon-badge" style="background:${color};${style}">${defaultEmoji}</div>`;
+  return `<div class="icon-badge" style="--c:${color};${style}">${defaultEmoji}</div>`;
 }
 
 // Bare variant — rangli .icon-badge "quti"siz joylar uchun (masalan yutuq
@@ -1661,6 +1706,12 @@ function hintFor(op, q) {
 
 // ---------- Render dispatch ----------
 function render() {
+  const out = renderScreen();
+  updateBottomNav();
+  return out;
+}
+
+function renderScreen() {
   switch (state.screen) {
     case "language": return renderLanguageSelect();
     case "register": return renderRegister();
@@ -1695,17 +1746,75 @@ function render() {
   }
 }
 
+// Chiziqli (outline) SVG ikonkalar — dizayndagi ingichka ikonkalar uslubida.
+const SVG_ICONS = {
+  back: '<path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>',
+  home: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
+  results: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/>',
+  stats: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/>',
+  rating: '<path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/>',
+};
+function svgIcon(name, size) {
+  const sz = size || 22;
+  return `<svg class="svg-icon" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG_ICONS[name] || ""}</svg>`;
+}
+
+function headerControls() {
+  return `
+      <button class="theme-btn" id="btn-theme" title="${t("chooseThemeTitle")}">${THEME_META[THEME]}</button>
+      <button class="lang-btn" id="btn-lang">${LANG_META[LANG].flag}</button>`;
+}
+
 function header(title, subtitle, showBack) {
   return `
     <div class="header">
-      ${showBack ? `<button class="back-btn" id="btn-back">←</button>` : ""}
-      <div style="flex:1;min-width:0;">
+      ${showBack ? `<button class="back-btn" id="btn-back" aria-label="Back">${svgIcon("back", 22)}</button>` : ""}
+      <div class="header-text">
         <h1>${title}</h1>
         ${subtitle ? `<p class="subtitle">${subtitle}</p>` : ""}
       </div>
-      <button class="theme-btn" id="btn-theme" title="${t("chooseThemeTitle")}">${THEME_META[THEME]}</button>
-      <button class="lang-btn" id="btn-lang">${LANG_META[LANG].flag}</button>
+      ${headerControls()}
     </div>`;
+}
+
+// ---------- Pastki navigatsiya paneli ----------
+const TAB_SCREENS = [
+  { screen: "main", icon: "home", labelKey: "navHome" },
+  { screen: "my_results", icon: "results", labelKey: "navResults" },
+  { screen: "stats", icon: "stats", labelKey: "navStats" },
+  { screen: "leaderboard", icon: "rating", labelKey: "navRating" },
+];
+
+function updateBottomNav() {
+  let nav = document.getElementById("bottom-nav");
+  const visible = !!ME && ME.registered && TAB_SCREENS.some((tb) => tb.screen === state.screen);
+  document.body.classList.toggle("has-bottom-nav", visible);
+  if (!visible) {
+    if (nav) nav.remove();
+    return;
+  }
+  if (!nav) {
+    nav = document.createElement("nav");
+    nav.id = "bottom-nav";
+    nav.className = "bottom-nav";
+    document.body.appendChild(nav);
+  }
+  nav.innerHTML = TAB_SCREENS.map((tb) => `
+    <button class="bottom-nav-item${tb.screen === state.screen ? " active" : ""}" data-screen="${tb.screen}">
+      <span class="bottom-nav-icon">${svgIcon(tb.icon, 22)}</span>
+      <span class="bottom-nav-label">${t(tb.labelKey)}</span>
+    </button>`).join("");
+  nav.querySelectorAll(".bottom-nav-item").forEach((btn) => {
+    btn.onclick = () => {
+      const target = btn.dataset.screen;
+      if (target === state.screen) return;
+      // Tab'lar orasida o'tish — "orqaga" tarixi asosiy ekrandan boshlanadi.
+      state.navStack = target === "main" ? [] : [{ screen: "main", selection: { ...state.selection } }];
+      state.screen = target;
+      render();
+      window.scrollTo(0, 0);
+    };
+  });
 }
 
 function bindHeaderControls() {
@@ -1823,84 +1932,77 @@ async function onRegisterSubmit() {
 // ---------- Asosiy menyu ----------
 function renderMain() {
   const name = ME.profile ? `${ME.profile.first_name}` : "";
-  let rows = CONFIG.sections.map((s) => `
-    <div class="menu-row" data-section="${s.key}">
+
+  const topicRows = CONFIG.sections.map((s) => `
+    <div class="list-row" data-section="${s.key}">
       ${iconHtml(`section__${s.key}`, s.icon, s.color)}
-      <div>
+      <div class="list-row-text">
         <div class="title">${sectionLabel(s.key)}</div>
         <div class="desc">${sectionDescText(s.key)}</div>
       </div>
       <div class="chevron">›</div>
     </div>
   `).join("");
-  rows += `
-    <div class="menu-row" id="row-mixed-exam">
-      ${iconHtml("misc__mixed_exam", "🎯", "#dc2626")}
-      <div>
-        <div class="title">${t("mixedExamTitle")}</div>
-        <div class="desc">${t("mixedExamDesc")}</div>
-      </div>
-      <div class="chevron">›</div>
-    </div>
-    <div class="menu-row" id="row-duel">
-      ${iconHtml("misc__duel", "🤝", "#db2777")}
-      <div>
-        <div class="title">${t("duelTitle")}</div>
-        <div class="desc">${t("duelDesc")}</div>
-      </div>
-      <div class="chevron">›</div>
-    </div>
-    <div class="menu-row" id="row-groups">
-      ${iconHtml("misc__groups", "👥", "#0891b2")}
-      <div>
-        <div class="title">${t("groupsTitle")}</div>
-        <div class="desc">${t("groupsDesc")}</div>
-      </div>
-      <div class="chevron">›</div>
-    </div>
-    <div class="menu-row" id="row-mistake-review">
-      ${iconHtml("misc__mistake_review", "🔁", "#ea580c")}
-      <div>
-        <div class="title">${t("mistakeReviewTitle")}</div>
-        <div class="desc">${t("mistakeReviewDesc")}</div>
-      </div>
-      <div class="chevron">›</div>
-    </div>
-    <div class="menu-row" id="row-results">
-      ${iconHtml("misc__my_results", "📊", "#14b8a6")}
-      <div>
-        <div class="title">${t("myResultsTitle")}</div>
-        <div class="desc">${t("myResultsDesc")}</div>
-      </div>
-      <div class="chevron">›</div>
-    </div>
-    <div class="menu-row" id="row-stats">
-      ${iconHtml("misc__stats", "🔥", "#7c3aed")}
-      <div>
-        <div class="title">${t("statsTitle")}</div>
-        <div class="desc">${t("statsDesc")}</div>
-      </div>
-      <div class="chevron">›</div>
-    </div>
-  `;
-  if (ME.is_admin) {
-    rows += `
-      <div class="menu-row" id="row-admin">
-        ${iconHtml("misc__admin_panel", "🛡", "#0f172a")}
-        <div>
+
+  const quick = [
+    { id: "row-mixed-exam", slot: "misc__mixed_exam", emoji: "🎯", color: "#dc2626", label: t("qaExam") },
+    { id: "row-duel", slot: "misc__duel", emoji: "🤝", color: "#db2777", label: t("qaDuel") },
+    { id: "row-groups", slot: "misc__groups", emoji: "👥", color: "#0891b2", label: t("qaGroups") },
+    { id: "row-mistake-review", slot: "misc__mistake_review", emoji: "🔁", color: "#ea580c", label: t("qaMistakes") },
+  ].map((q) => `
+    <button class="quick-action" id="${q.id}">
+      <span class="quick-action-icon">${iconHtml(q.slot, q.emoji, q.color)}</span>
+      <span class="quick-action-label">${q.label}</span>
+    </button>`).join("");
+
+  const adminRow = ME.is_admin ? `
+    <div class="list-card" style="margin-top:12px;">
+      <div class="list-row" id="row-admin">
+        ${iconHtml("misc__admin_panel", "🛡", "#4f46e5")}
+        <div class="list-row-text">
           <div class="title">${t("adminPanelTitle")}</div>
           <div class="desc">${t("adminPanelDesc")}</div>
         </div>
         <div class="chevron">›</div>
       </div>
-    `;
-  }
+    </div>` : "";
+
   appEl.innerHTML = `
-    ${header(t("mainGreeting")(escapeHtml(name)), t("mainSubtitle"), false)}
-    ${rows}
+    <div class="home-header">
+      <div class="header-text">
+        <div class="home-hello">${t("homeHello")}</div>
+        <h1 class="home-name">${escapeHtml(name)}</h1>
+      </div>
+      ${headerControls()}
+    </div>
+
+    <div class="hero-card" id="hero-card">
+      <div class="hero-top">
+        <div>
+          <div class="hero-label">${t("heroPoints")}</div>
+          <div class="hero-value" id="hero-points">—</div>
+        </div>
+        <div class="hero-chips">
+          <span class="hero-chip" id="hero-streak">🔥 —</span>
+          <span class="hero-chip hero-chip-ghost" id="hero-rank" hidden></span>
+        </div>
+      </div>
+      <div class="hero-progress-line">
+        <span>${t("heroAccuracy")}</span>
+        <span id="hero-acc-pct">—</span>
+      </div>
+      <div class="hero-progress-track"><div class="hero-progress-fill" id="hero-acc-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="section-heading">${t("quickActionsTitle")}</div>
+    <div class="quick-actions">${quick}</div>
+
+    <div class="section-heading">${t("topicsTitle")}</div>
+    <div class="list-card">${topicRows}</div>
+    ${adminRow}
   `;
   bindHeaderControls();
-  document.querySelectorAll(".menu-row[data-section]").forEach((el) => {
+  document.querySelectorAll(".list-row[data-section]").forEach((el) => {
     el.onclick = () => {
       state.selection = { section: el.dataset.section, operation: null, digits: null, timePerQuestion: null };
       pushScreen("section");
@@ -1910,10 +2012,36 @@ function renderMain() {
   document.getElementById("row-mistake-review").onclick = () => pushScreen("review_time");
   document.getElementById("row-groups").onclick = () => pushScreen("groups");
   document.getElementById("row-duel").onclick = () => pushScreen("duel_menu");
-  document.getElementById("row-results").onclick = () => pushScreen("my_results");
-  document.getElementById("row-stats").onclick = () => pushScreen("stats");
-  const adminRow = document.getElementById("row-admin");
-  if (adminRow) adminRow.onclick = () => pushScreen("admin_users");
+  document.getElementById("hero-card").onclick = () => pushScreen("stats");
+  const adminEl = document.getElementById("row-admin");
+  if (adminEl) adminEl.onclick = () => pushScreen("admin_users");
+
+  loadHeroStats();
+}
+
+// Bosh sahifadagi binafsha kartani statistikalar bilan to'ldiradi (fon
+// rejimida — sahifa kutib turmaydi, ma'lumot kelganda yangilanadi).
+async function loadHeroStats() {
+  try {
+    const res = await api("/api/stats");
+    if (state.screen !== "main") return;
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    const points = res.rank ? res.rank.points : 0;
+    set("hero-points", Number(points).toLocaleString("ru-RU"));
+    set("hero-streak", `🔥 ${t("heroStreak")((res.streak && res.streak.current) || 0)}`);
+    if (res.rank && res.rank.rank) {
+      const rk = document.getElementById("hero-rank");
+      if (rk) { rk.hidden = false; rk.textContent = `🏆 ${t("heroRank")(res.rank.rank)}`; }
+    }
+    let total = 0, weighted = 0;
+    (res.topic_stats || []).forEach((ts) => { total += ts.total || 0; weighted += (ts.accuracy || 0) * (ts.total || 0); });
+    const acc = total ? Math.round(weighted / total) : 0;
+    set("hero-acc-pct", `${acc}%`);
+    const fill = document.getElementById("hero-acc-fill");
+    if (fill) fill.style.width = `${acc}%`;
+  } catch (e) {
+    // statistika yuklanmasa ham bosh sahifa ishlayveradi
+  }
 }
 
 // ---------- Bo'lim ichidagi amallar (Arifmetika / Kasrlar / ...) ----------
@@ -2964,7 +3092,7 @@ function renderAdminIcons() {
     ${header(t("iconSettingsTitle"), t("iconSettingsDesc"), true)}
     ${sectionRows}
     <div class="menu-row" id="row-icon-achievements">
-      <div class="icon-badge" style="background:#f59e0b">🏅</div>
+      <div class="icon-badge" style="--c:#f59e0b">🏅</div>
       <div>
         <div class="title">${t("iconAchievementsGroup")}</div>
         <div class="desc">${t("iconAchievementsGroupDesc")}</div>
@@ -2972,7 +3100,7 @@ function renderAdminIcons() {
       <div class="chevron">›</div>
     </div>
     <div class="menu-row" id="row-icon-misc">
-      <div class="icon-badge" style="background:#64748b">✨</div>
+      <div class="icon-badge" style="--c:#64748b">✨</div>
       <div>
         <div class="title">${t("iconMiscGroup")}</div>
         <div class="desc">${t("iconMiscGroupDesc")}</div>
