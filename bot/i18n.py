@@ -29,6 +29,7 @@ BOT_TEXTS = {
             "Barcha testlar va natijalar Mini App ichida ko'rsatiladi."
         ),
         "open_app_btn": "🧮 Mini App'ni ochish",
+        "menu_btn": "Ochish",
         "reminder": (
             "👋 Salom{name}! Bugun MathBot'da bir nechta test yechib, "
             "bilimingizni mustahkamlab qo'ying 💪"
@@ -55,6 +56,7 @@ BOT_TEXTS = {
             "Все тесты и результаты отображаются внутри Mini App."
         ),
         "open_app_btn": "🧮 Открыть Mini App",
+        "menu_btn": "Открыть",
         "reminder": (
             "👋 Привет{name}! Сегодня решите пару тестов в MathBot и "
             "закрепите свои знания 💪"
@@ -81,6 +83,7 @@ BOT_TEXTS = {
             "All tests and results are shown inside the Mini App."
         ),
         "open_app_btn": "🧮 Open Mini App",
+        "menu_btn": "Open",
         "reminder": (
             "👋 Hi{name}! Solve a few tests in MathBot today and "
             "keep your skills sharp 💪"

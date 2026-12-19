@@ -1,7 +1,7 @@
 """Telegram'dan kelgan webhook yangilanishlarini (update) qayta ishlash."""
 from config import WEBAPP_URL
 from bot.i18n import bot_text
-from bot.telegram_api import send_message, webapp_keyboard
+from bot.telegram_api import send_message, webapp_keyboard, set_chat_menu_button
 from db import crud
 from webapp.logger import logger
 
@@ -28,6 +28,13 @@ def _handle_start(chat_id: int, user: dict, payload: str):
     if not WEBAPP_URL or not WEBAPP_URL.startswith("https://"):
         send_message(chat_id, bot_text(lang, "no_webapp"))
         return
+
+    # Xabar yozish maydoni yonidagi doimiy "Ochish" (Mini App) tugmasini shu
+    # chat uchun foydalanuvchi tilida o'rnatamiz — set_webhook.py ishga
+    # tushirilmagan bo'lsa ham tugma albatta paydo bo'lishi uchun.
+    menu_res = set_chat_menu_button(WEBAPP_URL, bot_text(lang, "menu_btn"), chat_id=chat_id)
+    if not menu_res.get("ok"):
+        logger.warning("MENU_BUTTON_FAIL chat=%s resp=%s", chat_id, menu_res)
 
     is_admin = crud.is_admin(telegram_id)
     name = (user.get("first_name") or "").strip() or bot_text(lang, "greeting_default_name")
