@@ -7,13 +7,14 @@ from flask import Blueprint, jsonify, request, send_file
 from PIL import Image, UnidentifiedImageError
 
 from config import (
-    BOT_USERNAME, CUSTOM_ICONS_DIR, MAX_DIGITS, MIN_DIGITS, OPERATIONS,
+    BOT_USERNAME, CUSTOM_ICONS_DIR, MAX_DIGITS, MIN_DIGITS, OPERATIONS, WEBAPP_URL,
     QUESTIONS_PER_TEST, SECTIONS, SUPPORTED_LANGUAGES, TIME_OPTIONS,
     get_all_icon_slot_keys,
 )
 from db import crud
 from backup_db import backup_before_reset
-from bot.telegram_api import send_message
+from bot.i18n import bot_text
+from bot.telegram_api import send_message, webapp_keyboard
 from logic.certificate import generate_certificate_pdf
 from logic.question_generator import generate_mixed_test, generate_review_test, generate_test
 from webapp.auth import AuthError, get_current_telegram_user
@@ -85,6 +86,7 @@ def get_me():
         "profile": user,
         "is_admin": crud.is_admin(tg_user["id"]),
         "is_super_admin": crud.is_super_admin(tg_user["id"]),
+        "pending_tasks": crud.count_pending_tasks(tg_user["id"]) if user else 0,
     })
 
 
@@ -542,6 +544,7 @@ def submit_answer():
             tg_user["id"], attempt["id"], counts["correct"], counts["wrong"],
         )
         finish_info = _on_test_finished(tg_user["id"], counts, attempt["total_questions"])
+        _notify_task_done(attempt, counts)
 
     return jsonify({
         "is_correct": is_correct,
@@ -578,6 +581,7 @@ def finish_test_early(attempt_id: int):
             tg_user["id"], attempt_id, counts["correct"], counts["wrong"],
         )
         finish_info = _on_test_finished(tg_user["id"], counts, attempt["total_questions"])
+        _notify_task_done(attempt, counts)
 
     return jsonify({
         "ok": True,
@@ -1141,3 +1145,208 @@ def admin_broadcast():
 
     logger.info("BROADCAST admin=%s yuborildi=%s xato=%s jami=%s", tg_user["id"], sent, failed, len(users))
     return jsonify({"ok": True, "sent": sent, "failed": failed, "total": len(users)})
+
+
+# ============================================================
+# BOSH ADMIN TOPSHIRIQLARI (tasks)
+# ------------------------------------------------------------
+# Bosh admin istalgan foydalanuvchiga bir yoki bir nechta test-topshiriq
+# (amal + daraja + savollar soni + vaqt) yuboradi; foydalanuvchiga bot
+# orqali xabar boradi. Foydalanuvchi har birini BIR MARTA bajaradi,
+# natija (ball) bosh admin panelida ko'rinadi va unga bot orqali ham
+# xabar qilinadi.
+# ============================================================
+
+MAX_TASK_ITEMS = 10
+
+
+def _parse_dt(value):
+    if not value:
+        return None
+    try:
+        return datetime.datetime.fromisoformat(str(value).replace("T", " "))
+    except ValueError:
+        return None
+
+
+def _task_out(t: dict) -> dict:
+    done = t.get("result_attempt_id") is not None
+    result = None
+    if done:
+        total = t["question_count"] or t.get("result_total") or 0
+        correct = t.get("correct_count") or 0
+        started, finished = _parse_dt(t.get("result_started_at")), _parse_dt(t.get("result_finished_at"))
+        result = {
+            "attempt_id": t["result_attempt_id"],
+            "correct": correct,
+            "wrong": t.get("wrong_count") or 0,
+            "total": total,
+            "pct": round(correct * 100 / total) if total else 0,
+            "finished_at": t.get("result_finished_at"),
+            "duration_sec": int((finished - started).total_seconds()) if started and finished else None,
+        }
+    return {
+        "id": t["id"],
+        "operation": t["operation"],
+        "digits": t["digits"],
+        "question_count": t["question_count"],
+        "time_per_question": t["time_per_q"],
+        "note": t.get("note") or "",
+        "created_at": t["created_at"],
+        "assigned_to": t["assigned_to"],
+        "user": {
+            "first_name": t.get("first_name") or "",
+            "last_name": t.get("last_name") or "",
+            "username": t.get("username") or "",
+        },
+        "done": done,
+        "result": result,
+    }
+
+
+def _validate_task_item(item: dict):
+    """(operation, digits, question_count, time_per_q) yoki xato kodi qaytaradi."""
+    operation = (item or {}).get("operation")
+    try:
+        digits = int(item.get("digits"))
+        time_per_q = int(item.get("time_per_question"))
+        question_count = int(item.get("question_count") or QUESTIONS_PER_TEST)
+    except (TypeError, ValueError, AttributeError):
+        return None, "invalid_params"
+    if operation not in OPERATIONS:
+        return None, "invalid_operation"
+    section = next((s for s in SECTIONS if s["key"] == OPERATIONS[operation]["section"]), {})
+    if not (MIN_DIGITS <= digits <= section.get("max_level", MAX_DIGITS)):
+        return None, "invalid_digits"
+    if not _valid_time_per_question(time_per_q):
+        return None, "invalid_time"
+    if not (5 <= question_count <= 50):
+        return None, "invalid_question_count"
+    return (operation, digits, question_count, time_per_q), None
+
+
+def _notify_task_done(attempt: dict, counts: dict) -> None:
+    """Topshiriq bo'yicha test yakunlansa — topshiriqni bergan adminga bot
+    orqali natijani yuboradi (faqat BIRINCHI yakunlangan urinish uchun)."""
+    task_id = attempt.get("task_id")
+    if not task_id:
+        return
+    try:
+        task = crud.get_task(task_id)
+        if not task or task.get("result_attempt_id") != attempt["id"]:
+            return
+        admin = crud.get_user(task["assigned_by"])
+        lang = (admin or {}).get("language") or "uz"
+        total = task["question_count"] or 1
+        name = f"{task.get('first_name') or ''} {task.get('last_name') or ''}".strip()
+        text = bot_text(lang, "task_done_admin").format(
+            name=name,
+            op=OPERATIONS.get(task["operation"], {}).get("label", task["operation"]),
+            level=bot_text(lang, "task_level").format(d=task["digits"]),
+            correct=counts["correct"], total=total,
+            pct=round(counts["correct"] * 100 / total),
+        )
+        send_message(task["assigned_by"], text)
+    except Exception:
+        logger.exception("TASK_NOTIFY_DONE xatolik: task=%s", task_id)
+
+
+@api_bp.post("/admin/tasks")
+def admin_create_tasks():
+    tg_user = current_user()
+    if not crud.is_super_admin(tg_user["id"]):
+        return err(403, "Faqat bosh admin topshiriq bera oladi", "not_super_admin")
+
+    body = request.get_json(silent=True) or {}
+    try:
+        user_id = int(body.get("user_id"))
+    except (TypeError, ValueError):
+        return err(400, "Foydalanuvchi tanlanmagan", "invalid_params")
+    target = crud.get_user(user_id)
+    if not target:
+        return err(404, "Foydalanuvchi topilmadi", "user_not_found")
+
+    items = body.get("items") or []
+    if not isinstance(items, list) or not (1 <= len(items) <= MAX_TASK_ITEMS):
+        return err(400, "Topshiriqlar soni noto'g'ri", "invalid_task_items")
+    parsed = []
+    for item in items:
+        values, code = _validate_task_item(item)
+        if code:
+            return err(400, "Topshiriq parametrlari noto'g'ri", code)
+        parsed.append(values)
+
+    note = (body.get("note") or "").strip()[:300] or None
+    ids = [
+        crud.create_task(user_id, tg_user["id"], op, digits, count, tpq, note)
+        for (op, digits, count, tpq) in parsed
+    ]
+    logger.info("TASK_CREATE admin=%s user=%s tasks=%s", tg_user["id"], user_id, ids)
+
+    notified = False
+    try:
+        lang = target.get("language") or "uz"
+        text = bot_text(lang, "task_assigned").format(
+            count=len(ids), note=f"\n\n💬 {note}" if note else "",
+        )
+        markup = webapp_keyboard(WEBAPP_URL, bot_text(lang, "task_open_btn")) if WEBAPP_URL.startswith("https://") else None
+        resp = send_message(user_id, text, reply_markup=markup)
+        notified = bool(resp.get("ok"))
+    except Exception:
+        logger.exception("TASK_NOTIFY xatolik: user=%s", user_id)
+    return jsonify({"ok": True, "task_ids": ids, "notified": notified})
+
+
+@api_bp.get("/admin/tasks")
+def admin_list_tasks():
+    tg_user = current_user()
+    if not crud.is_super_admin(tg_user["id"]):
+        return err(403, "Faqat bosh admin uchun", "not_super_admin")
+    user_id = request.args.get("user_id", type=int)
+    return jsonify({"tasks": [_task_out(t) for t in crud.list_tasks(user_id)]})
+
+
+@api_bp.delete("/admin/tasks/<int:task_id>")
+def admin_delete_task(task_id: int):
+    tg_user = current_user()
+    if not crud.is_super_admin(tg_user["id"]):
+        return err(403, "Faqat bosh admin uchun", "not_super_admin")
+    if not crud.delete_task(task_id):
+        return err(404, "Topshiriq topilmadi", "task_not_found")
+    logger.info("TASK_DELETE admin=%s task=%s", tg_user["id"], task_id)
+    return jsonify({"ok": True})
+
+
+@api_bp.get("/tasks")
+def my_tasks():
+    tg_user = current_user()
+    tasks = [_task_out(t) for t in crud.list_tasks(tg_user["id"])]
+    return jsonify({"tasks": tasks, "pending": sum(1 for t in tasks if not t["done"])})
+
+
+@api_bp.post("/tasks/<int:task_id>/start")
+def start_task(task_id: int):
+    tg_user = current_user()
+    task = crud.get_task(task_id)
+    if not task or task["assigned_to"] != tg_user["id"]:
+        return err(404, "Topshiriq topilmadi", "task_not_found")
+    if task.get("result_attempt_id") is not None:
+        return err(400, "Bu topshiriq allaqachon bajarilgan", "task_already_done")
+
+    questions = generate_test(task["operation"], task["digits"], task["question_count"])
+    attempt_id = crud.create_attempt(
+        user_id=tg_user["id"], operation=task["operation"], digits=task["digits"],
+        time_per_q=task["time_per_q"], total_questions=task["question_count"],
+        task_id=task_id,
+    )
+    crud.add_questions(attempt_id, questions)
+    logger.info("TASK_START user=%s task=%s attempt=%s", tg_user["id"], task_id, attempt_id)
+
+    first_q = crud.get_next_pending_question(attempt_id)
+    return jsonify({
+        "attempt_id": attempt_id,
+        "total_questions": task["question_count"],
+        "time_per_question": task["time_per_q"],
+        "question": _public_question(first_q) if first_q else None,
+        "progress": {"answered": 0, "correct": 0, "wrong": 0},
+    })

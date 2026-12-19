@@ -145,7 +145,7 @@ def is_super_admin(telegram_id: int) -> bool:
 #   pending_referrals -> (bog'liqlik yo'q)
 #   users -> (eng oxirida)
 _RESET_TABLE_ORDER = (
-    "questions", "duels", "homework", "group_members",
+    "questions", "duels", "homework", "tasks", "group_members",
     "attempts", "user_achievements", "groups", "pending_referrals", "users",
 )
 
@@ -178,6 +178,10 @@ def delete_user(telegram_id: int) -> bool:
         cur.execute(
             "DELETE FROM group_members WHERE group_id IN "
             "(SELECT id FROM groups WHERE owner_id=?) OR user_id=?",
+            (telegram_id, telegram_id),
+        )
+        cur.execute(
+            "DELETE FROM tasks WHERE assigned_to=? OR assigned_by=?",
             (telegram_id, telegram_id),
         )
         cur.execute("DELETE FROM attempts WHERE user_id=?", (telegram_id,))
@@ -220,13 +224,14 @@ def list_all_users() -> list[dict]:
 def create_attempt(user_id: int, operation: str, digits: int,
                     time_per_q: int, total_questions: int,
                     homework_id: Optional[int] = None,
-                    duel_id: Optional[int] = None) -> int:
+                    duel_id: Optional[int] = None,
+                    task_id: Optional[int] = None) -> int:
     with db_cursor() as cur:
         cur.execute(
             """INSERT INTO attempts
-               (user_id, operation, digits, time_per_q, total_questions, homework_id, duel_id)
-               VALUES (?,?,?,?,?,?,?)""",
-            (user_id, operation, digits, time_per_q, total_questions, homework_id, duel_id),
+               (user_id, operation, digits, time_per_q, total_questions, homework_id, duel_id, task_id)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (user_id, operation, digits, time_per_q, total_questions, homework_id, duel_id, task_id),
         )
         return cur.lastrowid
 
@@ -814,6 +819,77 @@ def homework_completion(homework_id: int, group_id: int) -> list[dict]:
             "total_questions": status["total_questions"] if status else None,
         })
     return out
+
+
+# ---------- Bosh admin topshiriqlari (tasks) ----------
+# Natija — foydalanuvchining shu topshiriq bo'yicha BIRINCHI yakunlangan
+# testi (qayta yechib ballni oshirib bo'lmaydi; bajarilgan topshiriqni
+# qayta boshlashga API ruxsat bermaydi).
+_TASK_SELECT = """
+    SELECT t.*,
+           u.first_name, u.last_name, u.username,
+           a.id AS result_attempt_id, a.correct_count, a.wrong_count,
+           a.total_questions AS result_total, a.started_at AS result_started_at,
+           a.finished_at AS result_finished_at
+    FROM tasks t
+    JOIN users u ON u.telegram_id = t.assigned_to
+    LEFT JOIN attempts a ON a.id = (
+        SELECT id FROM attempts
+        WHERE task_id = t.id AND status = 'finished'
+        ORDER BY finished_at ASC, id ASC LIMIT 1
+    )
+"""
+
+
+def create_task(assigned_to: int, assigned_by: int, operation: str, digits: int,
+                question_count: int, time_per_q: int, note: Optional[str] = None) -> int:
+    with db_cursor() as cur:
+        cur.execute(
+            """INSERT INTO tasks
+               (assigned_to, assigned_by, operation, digits, question_count, time_per_q, note)
+               VALUES (?,?,?,?,?,?,?)""",
+            (assigned_to, assigned_by, operation, digits, question_count, time_per_q, note),
+        )
+        return cur.lastrowid
+
+
+def get_task(task_id: int) -> Optional[dict]:
+    conn = get_db()
+    row = conn.execute(_TASK_SELECT + " WHERE t.id = ?", (task_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def list_tasks(assigned_to: Optional[int] = None) -> list[dict]:
+    """assigned_to berilsa — faqat shu foydalanuvchining topshiriqlari,
+    aks holda (bosh admin uchun) barchasi. Avval bajarilmaganlari."""
+    conn = get_db()
+    where, params = "", ()
+    if assigned_to is not None:
+        where, params = " WHERE t.assigned_to = ?", (assigned_to,)
+    rows = conn.execute(
+        _TASK_SELECT + where +
+        " ORDER BY (a.id IS NOT NULL), t.created_at DESC, t.id DESC",
+        params,
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def count_pending_tasks(user_id: int) -> int:
+    conn = get_db()
+    row = conn.execute(
+        """SELECT COUNT(*) FROM tasks t
+           WHERE t.assigned_to = ? AND NOT EXISTS (
+               SELECT 1 FROM attempts a WHERE a.task_id = t.id AND a.status = 'finished')""",
+        (user_id,),
+    ).fetchone()
+    return row[0] if row else 0
+
+
+def delete_task(task_id: int) -> bool:
+    with db_cursor() as cur:
+        cur.execute("UPDATE attempts SET task_id = NULL WHERE task_id = ?", (task_id,))
+        cur.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        return cur.rowcount > 0
 
 
 # ---------- Do'stni chaqirish (async duel) ----------

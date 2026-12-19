@@ -161,6 +161,7 @@ def init_db():
     _ensure_column(conn, "users", "streak_freeze_log", "TEXT NOT NULL DEFAULT '[]'")
     _ensure_column(conn, "attempts", "homework_id", "INTEGER")
     _ensure_column(conn, "attempts", "duel_id", "INTEGER")
+    _ensure_column(conn, "attempts", "task_id", "INTEGER")
 
     conn.executescript("""
     CREATE TABLE IF NOT EXISTS groups (
@@ -210,6 +211,23 @@ def init_db():
         created_at            TEXT NOT NULL DEFAULT (datetime('now'))
     );
     CREATE INDEX IF NOT EXISTS idx_duels_join_code ON duels(join_code);
+
+    -- Bosh admin tomonidan ANIQ BIR foydalanuvchiga berilgan topshiriqlar.
+    -- Har bir qator — bitta test (amal + daraja + savollar soni + vaqt).
+    -- Natija alohida saqlanmaydi: attempts.task_id orqali topiladi
+    -- (foydalanuvchining shu topshiriq bo'yicha BIRINCHI yakunlangan testi).
+    CREATE TABLE IF NOT EXISTS tasks (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        assigned_to     INTEGER NOT NULL REFERENCES users(telegram_id),
+        assigned_by     INTEGER NOT NULL,
+        operation       TEXT NOT NULL,
+        digits          INTEGER NOT NULL,
+        question_count  INTEGER NOT NULL,
+        time_per_q      INTEGER NOT NULL,
+        note            TEXT,
+        created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_tasks_assigned_to ON tasks(assigned_to);
 
     -- Admin tomonidan mini app ichidagi istalgan ikonkani (bo'lim, amal,
     -- yutuq yoki boshqa UI belgisi) qo'lda PNG rasm bilan almashtirishi

@@ -182,6 +182,11 @@ const I18N = {
   uz: {
     genericError: "Xatolik yuz berdi",
     errors: {
+      task_already_done: "Bu topshiriq allaqachon bajarilgan",
+      task_not_found: "Topshiriq topilmadi",
+      not_super_admin: "Faqat bosh admin uchun",
+      invalid_task_items: "Topshiriqlar soni noto'g'ri (1–10)",
+      user_not_found: "Foydalanuvchi topilmadi",
       invalid_birthdate: "Tug'ilgan sana noto'g'ri",
       missing_name_fields: "Ism, familiya va otasining ismini to'ldiring",
       invalid_birth_year: "Tug'ilgan yil noto'g'ri",
@@ -349,6 +354,41 @@ const I18N = {
     testsCountSuffix: (n) => `${n} ta test`,
     levelLabel: (d) => `${d}-daraja`,
     gradeLabel: (d) => `${d}-sinf`,
+    adminTasksBtn: "📋 Topshiriqlar",
+    tasksTitle: "Topshiriqlar",
+    tasksAdminDesc: "Berilgan topshiriqlar va natijalar",
+    newTaskBtn: "➕ Yangi topshiriq",
+    newTaskTitle: "Yangi topshiriq",
+    taskUserLabel: "Kimga",
+    taskChooseUser: "— Foydalanuvchini tanlang —",
+    taskItemsLabel: "Testlar",
+    taskSectionLabel: "Bo'lim",
+    taskOperationLabel: "Mashq turi",
+    taskLevelLabel: "Daraja",
+    taskCountLabel: "Savollar soni",
+    taskTimeLabel: "Har bir savolga vaqt",
+    taskAddItemBtn: "➕ Ro'yxatga qo'shish",
+    taskNoteLabel: "Izoh (ixtiyoriy)",
+    taskNotePlaceholder: "Masalan: ertagacha bajaring",
+    taskSendBtn: "📨 Yuborish",
+    taskItemsEmpty: "Hali test qo'shilmadi. Yuqoridan tanlab, «Ro'yxatga qo'shish»ni bosing.",
+    taskNeedUser: "Foydalanuvchini tanlang",
+    taskNeedItems: "Kamida bitta test qo'shing",
+    taskPending: "⏳ Bajarilmagan",
+    taskStartBtn: "▶️ Boshlash",
+    myTasksTitle: "Topshiriqlarim",
+    myTasksDesc: "Admin bergan topshiriqlar",
+    taskBannerSub: "Bajarish uchun bosing",
+    noTasks: "Hozircha topshiriq yo'q 🎉",
+    noTasksAdmin: "Hali topshiriq berilmagan",
+    taskDeleteConfirm: "Bu topshiriq o'chirilsinmi?",
+    taskFilterAll: "Hamma foydalanuvchilar",
+    taskDoneLabel: "Bajarildi",
+    taskBanner: (n) => `Sizga ${n} ta topshiriq berildi`,
+    taskSentOk: (n, notified) => `✅ ${n} ta topshiriq yuborildi.${notified ? " Foydalanuvchiga bot orqali xabar ketdi." : " (Bot xabari yetkazilmadi — foydalanuvchi botni bloklagan bo'lishi mumkin.)"}`,
+    taskQuestionsTime: (n, tl) => `${n} ta savol · ${tl}`,
+    taskStatsLine: (done, total) => `Bajarilgan: ${done} / ${total}`,
+    taskScore: (c, total, pct) => `${c}/${total} · ${pct}%`,
     chooseGradeSubtitle: "Nechanchi sinfda o'qiysan?",
     shapeNames: { circle: "Doira", triangle: "Uchburchak", square: "Kvadrat", rectangle: "To'g'ri to'rtburchak", pentagon: "Beshburchak", hexagon: "Oltiburchak" },
     primaryHints: {
@@ -574,6 +614,11 @@ const I18N = {
   ru: {
     genericError: "Произошла ошибка",
     errors: {
+      task_already_done: "Это задание уже выполнено",
+      task_not_found: "Задание не найдено",
+      not_super_admin: "Только для главного администратора",
+      invalid_task_items: "Неверное количество заданий (1–10)",
+      user_not_found: "Пользователь не найден",
       invalid_birthdate: "Неверная дата рождения",
       missing_name_fields: "Заполните имя, фамилию и отчество",
       invalid_birth_year: "Неверный год рождения",
@@ -741,6 +786,41 @@ const I18N = {
     testsCountSuffix: (n) => `тестов: ${n}`,
     levelLabel: (d) => `${d}-уровень`,
     gradeLabel: (d) => `${d} класс`,
+    adminTasksBtn: "📋 Задания",
+    tasksTitle: "Задания",
+    tasksAdminDesc: "Выданные задания и результаты",
+    newTaskBtn: "➕ Новое задание",
+    newTaskTitle: "Новое задание",
+    taskUserLabel: "Кому",
+    taskChooseUser: "— Выберите пользователя —",
+    taskItemsLabel: "Тесты",
+    taskSectionLabel: "Раздел",
+    taskOperationLabel: "Тип упражнения",
+    taskLevelLabel: "Уровень",
+    taskCountLabel: "Количество вопросов",
+    taskTimeLabel: "Время на вопрос",
+    taskAddItemBtn: "➕ Добавить в список",
+    taskNoteLabel: "Комментарий (необязательно)",
+    taskNotePlaceholder: "Например: выполните до завтра",
+    taskSendBtn: "📨 Отправить",
+    taskItemsEmpty: "Тесты ещё не добавлены. Выберите выше и нажмите «Добавить в список».",
+    taskNeedUser: "Выберите пользователя",
+    taskNeedItems: "Добавьте хотя бы один тест",
+    taskPending: "⏳ Не выполнено",
+    taskStartBtn: "▶️ Начать",
+    myTasksTitle: "Мои задания",
+    myTasksDesc: "Задания от администратора",
+    taskBannerSub: "Нажмите, чтобы выполнить",
+    noTasks: "Пока заданий нет 🎉",
+    noTasksAdmin: "Заданий ещё нет",
+    taskDeleteConfirm: "Удалить это задание?",
+    taskFilterAll: "Все пользователи",
+    taskDoneLabel: "Выполнено",
+    taskBanner: (n) => `Вам выдано заданий: ${n}`,
+    taskSentOk: (n, notified) => `✅ Отправлено заданий: ${n}.${notified ? " Пользователь получил сообщение от бота." : " (Сообщение бота не доставлено — возможно, бот заблокирован.)"}`,
+    taskQuestionsTime: (n, tl) => `${n} вопр. · ${tl}`,
+    taskStatsLine: (done, total) => `Выполнено: ${done} / ${total}`,
+    taskScore: (c, total, pct) => `${c}/${total} · ${pct}%`,
     chooseGradeSubtitle: "В каком ты классе?",
     shapeNames: { circle: "Круг", triangle: "Треугольник", square: "Квадрат", rectangle: "Прямоугольник", pentagon: "Пятиугольник", hexagon: "Шестиугольник" },
     primaryHints: {
@@ -966,6 +1046,11 @@ const I18N = {
   en: {
     genericError: "Something went wrong",
     errors: {
+      task_already_done: "This assignment is already completed",
+      task_not_found: "Assignment not found",
+      not_super_admin: "Super admin only",
+      invalid_task_items: "Invalid number of tests (1–10)",
+      user_not_found: "User not found",
       invalid_birthdate: "Invalid birth date",
       missing_name_fields: "Please fill in first name, last name, and father's name",
       invalid_birth_year: "Invalid birth year",
@@ -1133,6 +1218,41 @@ const I18N = {
     testsCountSuffix: (n) => `${n} test(s)`,
     levelLabel: (d) => `Level ${d}`,
     gradeLabel: (d) => `Grade ${d}`,
+    adminTasksBtn: "📋 Assignments",
+    tasksTitle: "Assignments",
+    tasksAdminDesc: "Assigned tasks and results",
+    newTaskBtn: "➕ New assignment",
+    newTaskTitle: "New assignment",
+    taskUserLabel: "Assign to",
+    taskChooseUser: "— Choose a user —",
+    taskItemsLabel: "Tests",
+    taskSectionLabel: "Section",
+    taskOperationLabel: "Exercise type",
+    taskLevelLabel: "Level",
+    taskCountLabel: "Number of questions",
+    taskTimeLabel: "Time per question",
+    taskAddItemBtn: "➕ Add to list",
+    taskNoteLabel: "Note (optional)",
+    taskNotePlaceholder: "E.g. finish by tomorrow",
+    taskSendBtn: "📨 Send",
+    taskItemsEmpty: "No tests yet. Pick one above and tap “Add to list”.",
+    taskNeedUser: "Choose a user",
+    taskNeedItems: "Add at least one test",
+    taskPending: "⏳ Not done",
+    taskStartBtn: "▶️ Start",
+    myTasksTitle: "My assignments",
+    myTasksDesc: "Assignments from the admin",
+    taskBannerSub: "Tap to complete",
+    noTasks: "No assignments yet 🎉",
+    noTasksAdmin: "No assignments yet",
+    taskDeleteConfirm: "Delete this assignment?",
+    taskFilterAll: "All users",
+    taskDoneLabel: "Done",
+    taskBanner: (n) => `You have ${n} assignment(s)`,
+    taskSentOk: (n, notified) => `✅ ${n} assignment(s) sent.${notified ? " The user was notified by the bot." : " (Bot message not delivered — the user may have blocked the bot.)"}`,
+    taskQuestionsTime: (n, tl) => `${n} questions · ${tl}`,
+    taskStatsLine: (done, total) => `Completed: ${done} / ${total}`,
+    taskScore: (c, total, pct) => `${c}/${total} · ${pct}%`,
     chooseGradeSubtitle: "Which grade are you in?",
     shapeNames: { circle: "Circle", triangle: "Triangle", square: "Square", rectangle: "Rectangle", pentagon: "Pentagon", hexagon: "Hexagon" },
     primaryHints: {
@@ -1971,6 +2091,9 @@ function renderScreen() {
     case "admin_icons_misc": return renderAdminIconsMisc();
     case "stats": return renderStats();
     case "leaderboard": return renderLeaderboard();
+    case "admin_tasks": return renderAdminTasks();
+    case "admin_task_new": return renderAdminTaskNew();
+    case "my_tasks": return renderMyTasks();
     default: return renderMain();
   }
 }
@@ -2223,6 +2346,8 @@ function renderMain() {
       <div class="hero-progress-track"><div class="hero-progress-fill" id="hero-acc-fill" style="width:0%"></div></div>
     </div>
 
+    <div id="task-banner-slot">${taskBannerHtml(ME.pending_tasks || 0)}</div>
+
     <div class="section-heading">${t("quickActionsTitle")}</div>
     <div class="quick-actions">${quick}</div>
 
@@ -2245,7 +2370,36 @@ function renderMain() {
   const adminEl = document.getElementById("row-admin");
   if (adminEl) adminEl.onclick = () => pushScreen("admin_users");
 
+  bindTaskBanner();
   loadHeroStats();
+  refreshTaskBanner();
+}
+
+// ---------- Bosh sahifa: "sizga topshiriq berildi" kartasi ----------
+function taskBannerHtml(n) {
+  if (!n) return "";
+  return `
+    <div class="task-banner" id="task-banner">
+      <div class="task-banner-icon">📋</div>
+      <div class="task-banner-text">
+        <div class="title">${t("taskBanner")(n)}</div>
+        <div class="desc">${t("taskBannerSub")}</div>
+      </div>
+      <div class="task-banner-count">${n}</div>
+    </div>`;
+}
+function bindTaskBanner() {
+  const el = document.getElementById("task-banner");
+  if (el) el.onclick = () => pushScreen("my_tasks");
+}
+async function refreshTaskBanner() {
+  try {
+    const res = await api("/api/tasks");
+    if (state.screen !== "main") return;
+    ME.pending_tasks = res.pending;
+    const slot = document.getElementById("task-banner-slot");
+    if (slot) { slot.innerHTML = taskBannerHtml(res.pending); bindTaskBanner(); }
+  } catch (e) {}
 }
 
 // Bosh sahifadagi binafsha kartani statistikalar bilan to'ldiradi (fon
@@ -3024,6 +3178,7 @@ async function renderAdminUsers() {
         <button class="btn btn-outline" id="btn-admin-analytics">${t("adminAnalyticsBtn")}</button>
         <button class="btn btn-outline" id="btn-admin-broadcast">${t("adminBroadcastBtn")}</button>
         <button class="btn btn-outline" id="btn-admin-icons">${t("adminIconsBtn")}</button>
+        ${ME.is_super_admin ? `<button class="btn btn-primary" id="btn-admin-tasks">${t("adminTasksBtn")}</button>` : ""}
         ${ME.is_super_admin ? `<button class="btn btn-danger-outline" id="btn-admin-reset">${t("adminResetBtn")}</button>` : ""}
       </div>`;
     if (!res.users.length) {
@@ -3083,6 +3238,8 @@ function bindAdminTopBtns() {
   if (resetBtn) resetBtn.onclick = () => pushScreen("admin_reset");
   const iconsBtn = document.getElementById("btn-admin-icons");
   if (iconsBtn) iconsBtn.onclick = () => pushScreen("admin_icons");
+  const tasksBtn = document.getElementById("btn-admin-tasks");
+  if (tasksBtn) tasksBtn.onclick = () => pushScreen("admin_tasks");
 }
 
 // ---------- Admin: analitika (DAU + ommabop mavzular) ----------
@@ -3924,6 +4081,300 @@ function renderGroupHomeworkNew() {
       goBack();
     } catch (e) {
       alert(e.message);
+    }
+  };
+}
+
+// ============================================================
+// TOPSHIRIQLAR (bosh admin -> foydalanuvchi)
+// ============================================================
+function taskLevelText(task) {
+  const op = CONFIG.operations[task.operation];
+  return op ? levelText(op, task.digits) : t("levelLabel")(task.digits);
+}
+
+function taskScoreClass(pct) {
+  return pct >= 70 ? "good" : pct >= 40 ? "mid" : "bad";
+}
+
+function taskCardHtml(task, forAdmin) {
+  const op = CONFIG.operations[task.operation] || {};
+  const icon = iconHtml(`operation__${task.operation}`, OP_EMOJI[task.operation] || op.symbol || "📋", op.color || "#6d3fe0", "width:44px;height:44px;font-size:20px;");
+  const meta = `${t("taskQuestionsTime")(task.question_count, timeLabel(task.time_per_question))}`;
+  const userLine = forAdmin
+    ? `<div class="task-user">👤 ${escapeHtml(`${task.user.last_name} ${task.user.first_name}`.trim())}${task.user.username ? ` · @${escapeHtml(task.user.username)}` : ""}</div>`
+    : "";
+  const note = task.note ? `<div class="task-note">💬 ${escapeHtml(task.note)}</div>` : "";
+  let status;
+  if (task.done) {
+    const r = task.result;
+    const dur = r.duration_sec != null ? ` · ⏱ ${formatSeconds(r.duration_sec)}` : "";
+    status = `<div class="task-status">
+        <span class="task-score ${taskScoreClass(r.pct)}">${t("taskScore")(r.correct, r.total, r.pct)}</span>
+        <span class="task-done-meta">✅ ${t("taskDoneLabel")}${dur}</span>
+      </div>`;
+  } else if (forAdmin) {
+    status = `<div class="task-status"><span class="task-pending">${t("taskPending")}</span></div>`;
+  } else {
+    status = `<button class="btn btn-primary task-start-btn" data-task="${task.id}">${t("taskStartBtn")}</button>`;
+  }
+  const del = forAdmin ? `<button class="task-delete-btn" data-task="${task.id}" type="button" aria-label="delete">🗑</button>` : "";
+  return `
+    <div class="task-card${task.done ? " done" : ""}" data-task="${task.id}" data-attempt="${task.done ? task.result.attempt_id : ""}">
+      <div class="task-card-top">
+        ${icon}
+        <div class="task-card-text">
+          <div class="title">${escapeHtml(opLabel(task.operation))}</div>
+          <div class="desc">${escapeHtml(taskLevelText(task))} · ${meta}</div>
+        </div>
+        ${del}
+      </div>
+      ${userLine}${note}${status}
+    </div>`;
+}
+
+function bindTaskCards() {
+  document.querySelectorAll(".task-card.done").forEach((el) => {
+    el.onclick = (ev) => {
+      if (ev.target.closest(".task-delete-btn")) return;
+      const aid = parseInt(el.dataset.attempt, 10);
+      if (!aid) return;
+      state.viewAttemptId = aid;
+      pushScreen("result_detail");
+    };
+  });
+  document.querySelectorAll(".task-start-btn").forEach((el) => {
+    el.onclick = (ev) => { ev.stopPropagation(); startTaskTest(parseInt(el.dataset.task, 10)); };
+  });
+  document.querySelectorAll(".task-delete-btn").forEach((el) => {
+    el.onclick = async (ev) => {
+      ev.stopPropagation();
+      if (!confirm(t("taskDeleteConfirm"))) return;
+      el.disabled = true;
+      try {
+        await api(`/api/admin/tasks/${el.dataset.task}`, { method: "DELETE" });
+        render();
+      } catch (e) {
+        el.disabled = false;
+        alert(e.message);
+      }
+    };
+  });
+}
+
+async function startTaskTest(taskId) {
+  try {
+    const res = await api(`/api/tasks/${taskId}/start`, { method: "POST" });
+    state.test = res;
+    state.pendingChoice = null;
+    state.lastFeedback = null;
+    state.hintShown = false;
+    state.duelId = null;
+    state.navStack = [];
+    state.screen = "test";
+    render();
+    startTimer();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+// ---------- Foydalanuvchi: mening topshiriqlarim ----------
+async function renderMyTasks() {
+  appEl.innerHTML = `${header(t("myTasksTitle"), t("myTasksDesc"), true)}<div class="empty-state">${t("loading")}</div>`;
+  bindHeaderControls();
+  try {
+    const res = await api("/api/tasks");
+    if (state.screen !== "my_tasks") return;
+    const body = res.tasks.length
+      ? res.tasks.map((tk) => taskCardHtml(tk, false)).join("")
+      : `<div class="empty-state">${t("noTasks")}</div>`;
+    appEl.innerHTML = `${header(t("myTasksTitle"), t("myTasksDesc"), true)}${body}`;
+    bindHeaderControls();
+    bindTaskCards();
+  } catch (e) {
+    appEl.innerHTML = `${header(t("errorTitle"), null, true)}<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    bindHeaderControls();
+  }
+}
+
+// ---------- Bosh admin: topshiriqlar ro'yxati ----------
+async function renderAdminTasks() {
+  appEl.innerHTML = `${header(t("tasksTitle"), t("tasksAdminDesc"), true)}<div class="empty-state">${t("loading")}</div>`;
+  bindHeaderControls();
+  try {
+    const filter = state.taskFilterUserId || "";
+    const [tasksRes, usersRes] = await Promise.all([
+      api(`/api/admin/tasks${filter ? `?user_id=${filter}` : ""}`),
+      api("/api/admin/users"),
+    ]);
+    if (state.screen !== "admin_tasks") return;
+    const users = usersRes.users || [];
+    const userOpts = users.map((u) => `<option value="${u.telegram_id}"${String(u.telegram_id) === String(filter) ? " selected" : ""}>${escapeHtml(`${u.last_name} ${u.first_name}`)}</option>`).join("");
+    const done = tasksRes.tasks.filter((x) => x.done).length;
+    const list = tasksRes.tasks.length
+      ? tasksRes.tasks.map((tk) => taskCardHtml(tk, true)).join("")
+      : `<div class="empty-state">${t("noTasksAdmin")}</div>`;
+    appEl.innerHTML = `
+      ${header(t("tasksTitle"), t("tasksAdminDesc"), true)}
+      <button class="btn btn-primary" id="btn-new-task" style="margin-bottom:14px;">${t("newTaskBtn")}</button>
+      <div class="task-toolbar">
+        <select id="task-filter" class="typed-answer-input">
+          <option value="">${t("taskFilterAll")}</option>${userOpts}
+        </select>
+        <div class="task-toolbar-stat">${t("taskStatsLine")(done, tasksRes.tasks.length)}</div>
+      </div>
+      ${list}`;
+    bindHeaderControls();
+    bindTaskCards();
+    document.getElementById("btn-new-task").onclick = () => {
+      state.taskDraft = { userId: filter || "", items: [], note: "" };
+      pushScreen("admin_task_new");
+    };
+    document.getElementById("task-filter").onchange = (ev) => {
+      state.taskFilterUserId = ev.target.value;
+      render();
+    };
+  } catch (e) {
+    appEl.innerHTML = `${header(t("errorTitle"), null, true)}<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    bindHeaderControls();
+  }
+}
+
+// ---------- Bosh admin: yangi topshiriq (bir nechta test bir yo'la) ----------
+async function renderAdminTaskNew() {
+  if (!state.taskDraft) state.taskDraft = { userId: "", items: [], note: "" };
+  const draft = state.taskDraft;
+  appEl.innerHTML = `${header(t("newTaskTitle"), null, true)}<div class="empty-state">${t("loading")}</div>`;
+  bindHeaderControls();
+  let users = [];
+  try {
+    users = (await api("/api/admin/users")).users || [];
+  } catch (e) {
+    appEl.innerHTML = `${header(t("errorTitle"), null, true)}<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    bindHeaderControls();
+    return;
+  }
+  if (state.screen !== "admin_task_new") return;
+
+  const userOpts = users.map((u) => `<option value="${u.telegram_id}"${String(u.telegram_id) === String(draft.userId) ? " selected" : ""}>${escapeHtml(`${u.last_name} ${u.first_name}`)}${u.username ? ` (@${escapeHtml(u.username)})` : ""}</option>`).join("");
+  const sectionOpts = CONFIG.sections.map((sec) => `<option value="${sec.key}">${escapeHtml(sectionLabel(sec.key))}</option>`).join("");
+  const timeOpts = CONFIG.time_options.map((o) => `<option value="${o.seconds}">${timeLabel(o.seconds)}</option>`).join("");
+
+  const itemsHtml = draft.items.length
+    ? draft.items.map((it, i) => {
+        const op = CONFIG.operations[it.operation] || {};
+        return `
+          <div class="task-draft-item">
+            <span class="task-draft-emoji">${OP_EMOJI[it.operation] || op.symbol || "📋"}</span>
+            <div class="task-draft-text">
+              <div class="title">${escapeHtml(opLabel(it.operation))}</div>
+              <div class="desc">${escapeHtml(levelText(op, it.digits))} · ${t("taskQuestionsTime")(it.question_count, timeLabel(it.time_per_question))}</div>
+            </div>
+            <button class="task-draft-remove" data-i="${i}" type="button" aria-label="remove">✕</button>
+          </div>`;
+      }).join("")
+    : `<div class="task-draft-empty">${t("taskItemsEmpty")}</div>`;
+
+  appEl.innerHTML = `
+    ${header(t("newTaskTitle"), null, true)}
+    <div class="stat-card">
+      <div class="form-group">
+        <label>${t("taskUserLabel")}</label>
+        <select id="task-user"><option value="">${t("taskChooseUser")}</option>${userOpts}</select>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="form-group"><label>${t("taskSectionLabel")}</label><select id="task-section">${sectionOpts}</select></div>
+      <div class="form-group"><label>${t("taskOperationLabel")}</label><select id="task-operation"></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>${t("taskLevelLabel")}</label><select id="task-level"></select></div>
+        <div class="form-group"><label>${t("taskCountLabel")}</label><input type="number" id="task-count" value="10" min="5" max="50" inputmode="numeric"></div>
+      </div>
+      <div class="form-group"><label>${t("taskTimeLabel")}</label><select id="task-time">${timeOpts}</select></div>
+      <button class="btn btn-outline" id="btn-task-add" type="button">${t("taskAddItemBtn")}</button>
+    </div>
+
+    <div class="section-heading">${t("taskItemsLabel")} (${draft.items.length}/10)</div>
+    <div class="list-card task-draft-list">${itemsHtml}</div>
+
+    <div class="form-group" style="margin-top:14px;">
+      <label>${t("taskNoteLabel")}</label>
+      <textarea id="task-note" class="broadcast-textarea" maxlength="300" placeholder="${t("taskNotePlaceholder")}">${escapeHtml(draft.note || "")}</textarea>
+    </div>
+    <div id="task-send-result" style="margin-bottom:10px;"></div>
+    <button class="btn btn-primary" id="btn-task-send"${draft.items.length ? "" : " disabled"}>${t("taskSendBtn")}</button>
+  `;
+  bindHeaderControls();
+
+  const secEl = document.getElementById("task-section");
+  const opEl = document.getElementById("task-operation");
+  const lvEl = document.getElementById("task-level");
+  const fillOps = () => {
+    const keys = Object.keys(CONFIG.operations).filter((k) => CONFIG.operations[k].section === secEl.value);
+    opEl.innerHTML = keys.map((k) => `<option value="${k}">${OP_EMOJI[k] || ""} ${escapeHtml(opLabel(k))}</option>`).join("");
+    fillLevels();
+  };
+  const fillLevels = () => {
+    const op = CONFIG.operations[opEl.value];
+    if (!op) { lvEl.innerHTML = ""; return; }
+    const max = sectionMeta(op.section).max_level || CONFIG.max_digits;
+    let html = "";
+    for (let d = CONFIG.min_digits; d <= max; d++) html += `<option value="${d}">${escapeHtml(levelText(op, d))}</option>`;
+    lvEl.innerHTML = html;
+  };
+  if (draft.lastSection) secEl.value = draft.lastSection;
+  fillOps();
+  secEl.onchange = () => { draft.lastSection = secEl.value; fillOps(); };
+  opEl.onchange = fillLevels;
+
+  // Forma qiymatlari qayta chizishda yo'qolmasligi uchun
+  const keepInputs = () => {
+    draft.userId = document.getElementById("task-user").value;
+    draft.note = document.getElementById("task-note").value;
+  };
+  document.getElementById("task-user").onchange = keepInputs;
+  document.getElementById("task-note").oninput = keepInputs;
+
+  document.getElementById("btn-task-add").onclick = () => {
+    keepInputs();
+    if (draft.items.length >= 10) return;
+    const count = Math.max(5, Math.min(50, parseInt(document.getElementById("task-count").value, 10) || 10));
+    draft.items.push({
+      operation: opEl.value,
+      digits: parseInt(lvEl.value, 10),
+      question_count: count,
+      time_per_question: parseInt(document.getElementById("task-time").value, 10),
+    });
+    render();
+  };
+  document.querySelectorAll(".task-draft-remove").forEach((el) => {
+    el.onclick = () => {
+      keepInputs();
+      draft.items.splice(parseInt(el.dataset.i, 10), 1);
+      render();
+    };
+  });
+  document.getElementById("btn-task-send").onclick = async (ev) => {
+    keepInputs();
+    const out = document.getElementById("task-send-result");
+    if (!draft.userId) { out.innerHTML = `<div class="feedback-banner wrong">${t("taskNeedUser")}</div>`; return; }
+    if (!draft.items.length) { out.innerHTML = `<div class="feedback-banner wrong">${t("taskNeedItems")}</div>`; return; }
+    ev.target.disabled = true;
+    try {
+      const res = await api("/api/admin/tasks", {
+        method: "POST",
+        body: { user_id: parseInt(draft.userId, 10), items: draft.items, note: draft.note },
+      });
+      const sentCount = res.task_ids.length;
+      state.taskDraft = { userId: draft.userId, items: [], note: "" };
+      state.taskFilterUserId = draft.userId;
+      alert(t("taskSentOk")(sentCount, res.notified));
+      goBack();
+    } catch (e) {
+      ev.target.disabled = false;
+      out.innerHTML = `<div class="feedback-banner wrong">${escapeHtml(e.message)}</div>`;
     }
   };
 }

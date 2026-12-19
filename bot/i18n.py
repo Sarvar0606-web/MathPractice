@@ -30,6 +30,10 @@ BOT_TEXTS = {
         ),
         "open_app_btn": "🧮 Mini App'ni ochish",
         "menu_btn": "Ochish",
+        "task_assigned": "📋 Sizga yangi topshiriq berildi ({count} ta test)!{note}\n\nBajarish uchun Mini App'ni oching 👇",
+        "task_open_btn": "📋 Topshiriqlarni ochish",
+        "task_level": "{d}-daraja",
+        "task_done_admin": "✅ {name} topshiriqni bajardi:\n{op} · {level}\nNatija: {correct}/{total} ({pct}%)",
         "reminder": (
             "👋 Salom{name}! Bugun MathBot'da bir nechta test yechib, "
             "bilimingizni mustahkamlab qo'ying 💪"
@@ -57,6 +61,10 @@ BOT_TEXTS = {
         ),
         "open_app_btn": "🧮 Открыть Mini App",
         "menu_btn": "Открыть",
+        "task_assigned": "📋 Вам дано новое задание ({count} тест.)!{note}\n\nОткройте Mini App, чтобы выполнить 👇",
+        "task_open_btn": "📋 Открыть задания",
+        "task_level": "уровень {d}",
+        "task_done_admin": "✅ {name} выполнил(а) задание:\n{op} · {level}\nРезультат: {correct}/{total} ({pct}%)",
         "reminder": (
             "👋 Привет{name}! Сегодня решите пару тестов в MathBot и "
             "закрепите свои знания 💪"
@@ -84,6 +92,10 @@ BOT_TEXTS = {
         ),
         "open_app_btn": "🧮 Open Mini App",
         "menu_btn": "Open",
+        "task_assigned": "📋 You have a new assignment ({count} test(s))!{note}\n\nOpen the Mini App to complete it 👇",
+        "task_open_btn": "📋 Open assignments",
+        "task_level": "level {d}",
+        "task_done_admin": "✅ {name} completed an assignment:\n{op} · {level}\nScore: {correct}/{total} ({pct}%)",
         "reminder": (
             "👋 Hi{name}! Solve a few tests in MathBot today and "
             "keep your skills sharp 💪"
