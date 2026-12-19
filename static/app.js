@@ -216,7 +216,7 @@ const I18N = {
       missing_join_code: "Qo'shilish kodini kiriting",
       group_not_found: "Bunday kod bilan guruh topilmadi",
       super_admin_no_group: "Bosh admin guruhlarda ishtirok etmaydi",
-      homework_not_found: "Uy vazifasi topilmadi",
+      question_not_answered: "Avval shu savolga javob bering",
       not_group_owner: "Faqat guruh egasi uy vazifasi bera oladi",
       invalid_question_count: "Savollar soni noto'g'ri",
       homework_not_found: "Uy vazifasi topilmadi",
@@ -656,7 +656,7 @@ const I18N = {
       missing_join_code: "Введите код присоединения",
       group_not_found: "Группа с таким кодом не найдена",
       super_admin_no_group: "Главный админ не участвует в группах",
-      homework_not_found: "Домашнее задание не найдено",
+      question_not_answered: "Сначала ответьте на этот вопрос",
       not_group_owner: "Только владелец группы может задавать домашнее задание",
       invalid_question_count: "Неверное количество вопросов",
       homework_not_found: "Домашнее задание не найдено",
@@ -1096,7 +1096,7 @@ const I18N = {
       missing_join_code: "Please enter a join code",
       group_not_found: "No group found with that code",
       super_admin_no_group: "The main admin does not take part in groups",
-      homework_not_found: "Homework not found",
+      question_not_answered: "Answer this question first",
       not_group_owner: "Only the group owner can assign homework",
       invalid_question_count: "Invalid question count",
       homework_not_found: "Homework not found",
@@ -1699,6 +1699,8 @@ const state = {
   timer: { deadline: 0, raf: null, total: 0, unlimited: false, startedAt: 0 },
   pendingChoice: null, // tanlangan-lekin-hali-tasdiqlanmagan javob
   lastFeedback: null, // {isCorrect, correctAnswer, chosen, timedOut, operation}
+  mistake: null, // xato javobdan keyin: {res, question} — test to'xtab, yechim ko'rsatiladi
+  practice: null, // "O'xshash savol" mashqi: {q, answer, chosen, sourceId}
   viewAttemptId: null,
   viewUserId: null,
   viewGroupId: null,
@@ -2058,6 +2060,656 @@ function shapeSvg(shape, side) {
   const label = side && labelPos
     ? `<text x="${labelPos[0]}" y="${labelPos[1]}" text-anchor="middle" class="kid-shape-label">${side} sm</text>` : "";
   return `<svg viewBox="0 0 200 195" width="180" height="175" aria-hidden="true">${body}${label}</svg>`;
+}
+
+// ---------- Xatoni qadamma-qadam tushuntirish ("Keling, birga yechamiz") ----------
+// Xato javobdan keyin test to'xtaydi: yechim bosqichlari ko'rsatiladi va
+// "O'xshash savol" bilan darhol shu turdagi yangi misolni mashq qilish
+// mumkin (mashq savoli testga yozilmaydi, ballga ta'sir qilmaydi).
+// Qadamlar faqat sonlardan tuziladi (foydalanuvchi matni yo'q) — HTML xavfsiz.
+const STEP_TEXT = {
+  uz: {
+    title: "Keling, birga yechamiz",
+    places: ["Birliklar", "O'nliklar", "Yuzliklar", "Minglar", "O'n minglar", "Yuz minglar"],
+    colAdd: (p, x, y, c, s) => `${p}: ${x} + ${y}${c ? ` + ${c}` : ""} = ${s}`,
+    write: (d) => `${d} ni yozamiz`,
+    carry: (c) => `${c} ni keyingi xonaga o'tkazamiz`,
+    lent: (d, x) => `(${d} dan 1 ni berganmiz → ${x})`,
+    colSub: (p, x, y, s) => `${p}: ${x} − ${y} = ${s}`,
+    borrow: (p, x, y) => `${p}: ${x} dan ${y} ni ayirib bo'lmaydi → qo'shni xonadan 1 o'nlik olamiz`,
+    makeTen: (a, k) => `${a} ni 10 gacha to'ldiramiz: ${a} + ${k} = 10`,
+    rest: (b, k, r) => `${b} dan ${k} ni ishlatdik, qoldi: ${b} − ${k} = ${r}`,
+    countOn: (a, seq) => `${a} dan keyin sanaymiz: ${seq}`,
+    countBack: (a, seq) => `${a} dan orqaga sanaymiz: ${seq}`,
+    subToTen: (a, k) => `Avval 10 gacha ayiramiz: ${a} − ${k} = 10`,
+    subRest: (b, k, r) => `${b} ning ${k} tasini ayirdik, yana ${r} ta qoldi`,
+    answer: (x) => `Javob: <b>${x}</b>`,
+    check: (expr) => `Tekshiramiz: ${expr} ✔`,
+    repeatAdd: (n, x) => `${x} ni ${n} marta qo'shamiz`,
+    splitFive: (a, b) => `${b} ni 5 va ${b - 5} ga ajratamiz`,
+    splitMul: (x, parts) => `${x} ni xonalarga ajratamiz: ${x} = ${parts}`,
+    sumParts: "Natijalarni qo'shamiz",
+    divAsMul: (b, a) => `Savol: qaysi son ${b} ga ko'paytirilsa, ${a} chiqadi?`,
+    missingAddend: "Noma'lum qo'shiluvchi = yig'indi − ma'lum qo'shiluvchi",
+    missingSubtrahend: "Noma'lum ayriluvchi = kamayuvchi − ayirma",
+    missingMinuend: "Noma'lum kamayuvchi = ayirma + ayriluvchi",
+    missingFactor: "Noma'lum ko'paytuvchi = ko'paytma : ma'lum ko'paytuvchi",
+    wordKinds: [
+      "\"Hammasi nechta?\" deb so'ralyapti — qo'shamiz",
+      "\"Nechta qoldi?\" deb so'ralyapti — ayiramiz",
+      "Bir xil guruhlar — ko'paytiramiz",
+      "Teng bo'lib chiqyapmiz — bo'lamiz",
+      "Jami narx — qo'shamiz",
+      "Qaytim = berilgan pul − narx",
+    ],
+    hourHand: (h) => `Qisqa strelka ${h} ni ko'rsatyapti → soat ${h}`,
+    hourHandBetween: (h, h2) => `Qisqa strelka ${h} bilan ${h2} orasida → soat hali ${h}`,
+    minuteHand: (n, m) => `Uzun strelka ${n} raqamida → ${n} × 5 = ${m} daqiqa`,
+    minuteRaw: (m) => `Uzun strelka ${m} daqiqani ko'rsatyapti`,
+    minuteZero: "Uzun strelka 12 da → 0 daqiqa (to'liq soat)",
+    countRows: "Har bir qatorni sanab, qo'shamiz",
+    countEqualRows: (r, n) => `${r} ta qator, har birida ${n} tadan`,
+    countOne: "Har birini barmoq bilan bittadan sanaymiz",
+    seqLook: (x, y) => `Qo'shni sonlarga qaraymiz: ${x} → ${y}`,
+    seqRule: (rule) => `Qoida: har safar ${rule}`,
+    calcFirst: "Avval misolni hisoblaymiz",
+    cmpLine: (x, s, y) => (s === "=" ? `${x} va ${y} teng` : s === ">" ? `${x} soni ${y} dan katta` : `${x} soni ${y} dan kichik`),
+    cmpDigits: "Xonasi ko'p bo'lgan son katta bo'ladi",
+    cmpLeft: "Chapdan boshlab raqamlarni birma-bir solishtiramiz",
+    perimeter: "Perimetr — barcha tomonlar uzunliklarining yig'indisi",
+    sides: (name, n) => `${name}ning ${n} ta tomoni teng`,
+    orMul: (expr) => `yoki qisqasi: ${expr}`,
+    corners: (name, n) => (n ? `${name}ning ${n} ta burchagi bor` : `${name}da burchak yo'q`),
+    shapeIs: (name, n) => (n ? `${n} ta tomon, ${n} ta burchak → ${name}` : `Burchagi yo'q, yumaloq → ${name}`),
+    percentOne: (a, v) => `1% = ${a} : 100 = ${v}`,
+    percentMul: (b, v, r) => `${b}% = ${v} × ${b} = ${r}`,
+    remFit: (b, q, p, a) => `${b} × ${q} = ${p} — bu ${a} dan oshmaydigan eng katta son`,
+    remLess: (r, b) => `${r} < ${b} — qoldiq bo'luvchidan kichik bo'lishi shart`,
+    similarBtn: "🔁 O'xshash savol",
+    continueBtn: "Davom etish ➡",
+    practiceTitle: "🔁 Endi o'zing sinab ko'r",
+    practiceNote: "Bu mashq — ballga ta'sir qilmaydi",
+    practiceCorrect: "✅ To'g'ri! Barakalla 🎉",
+    practiceWrong: (c) => `❌ Bu safar ham xato. To'g'ri javob: ${c}`,
+    anotherBtn: "🔁 Yana bittasi",
+    backToTestBtn: "Testni davom ettirish ➡",
+  },
+  ru: {
+    title: "Давай решим вместе",
+    places: ["Единицы", "Десятки", "Сотни", "Тысячи", "Десятки тысяч", "Сотни тысяч"],
+    colAdd: (p, x, y, c, s) => `${p}: ${x} + ${y}${c ? ` + ${c}` : ""} = ${s}`,
+    write: (d) => `пишем ${d}`,
+    carry: (c) => `${c} переносим в следующий разряд`,
+    lent: (d, x) => `(${d} отдал 1 → ${x})`,
+    colSub: (p, x, y, s) => `${p}: ${x} − ${y} = ${s}`,
+    borrow: (p, x, y) => `${p}: из ${x} нельзя вычесть ${y} → занимаем 1 десяток у соседнего разряда`,
+    makeTen: (a, k) => `Дополняем ${a} до 10: ${a} + ${k} = 10`,
+    rest: (b, k, r) => `Из ${b} взяли ${k}, осталось: ${b} − ${k} = ${r}`,
+    countOn: (a, seq) => `Считаем дальше от ${a}: ${seq}`,
+    countBack: (a, seq) => `Считаем назад от ${a}: ${seq}`,
+    subToTen: (a, k) => `Сначала вычитаем до 10: ${a} − ${k} = 10`,
+    subRest: (b, k, r) => `Из ${b} уже вычли ${k}, осталось вычесть ${r}`,
+    answer: (x) => `Ответ: <b>${x}</b>`,
+    check: (expr) => `Проверка: ${expr} ✔`,
+    repeatAdd: (n, x) => `Складываем ${x} ${n} раз(а)`,
+    splitFive: (a, b) => `Разбиваем ${b} на 5 и ${b - 5}`,
+    splitMul: (x, parts) => `Раскладываем ${x} по разрядам: ${x} = ${parts}`,
+    sumParts: "Складываем результаты",
+    divAsMul: (b, a) => `Вопрос: какое число нужно умножить на ${b}, чтобы получить ${a}?`,
+    missingAddend: "Неизвестное слагаемое = сумма − известное слагаемое",
+    missingSubtrahend: "Неизвестное вычитаемое = уменьшаемое − разность",
+    missingMinuend: "Неизвестное уменьшаемое = разность + вычитаемое",
+    missingFactor: "Неизвестный множитель = произведение : известный множитель",
+    wordKinds: [
+      "Спрашивают «сколько всего?» — складываем",
+      "Спрашивают «сколько осталось?» — вычитаем",
+      "Одинаковые группы — умножаем",
+      "Делим поровну — делим",
+      "Общая цена — складываем",
+      "Сдача = данные деньги − цена",
+    ],
+    hourHand: (h) => `Короткая стрелка указывает на ${h} → ${h} часов`,
+    hourHandBetween: (h, h2) => `Короткая стрелка между ${h} и ${h2} → ещё ${h} часов`,
+    minuteHand: (n, m) => `Длинная стрелка на ${n} → ${n} × 5 = ${m} минут`,
+    minuteRaw: (m) => `Длинная стрелка показывает ${m} минут`,
+    minuteZero: "Длинная стрелка на 12 → 0 минут (ровно)",
+    countRows: "Считаем каждый ряд и складываем",
+    countEqualRows: (r, n) => `${r} ряда(ов), в каждом по ${n}`,
+    countOne: "Считаем по одному, показывая пальцем",
+    seqLook: (x, y) => `Смотрим на соседние числа: ${x} → ${y}`,
+    seqRule: (rule) => `Правило: каждый раз ${rule}`,
+    calcFirst: "Сначала вычисляем пример",
+    cmpLine: (x, s, y) => (s === "=" ? `${x} и ${y} равны` : s === ">" ? `${x} больше, чем ${y}` : `${x} меньше, чем ${y}`),
+    cmpDigits: "Больше то число, у которого больше разрядов",
+    cmpLeft: "Сравниваем цифры по очереди слева направо",
+    perimeter: "Периметр — сумма длин всех сторон",
+    sides: (name, n) => `${name}: ${n} равные стороны`,
+    orMul: (expr) => `или короче: ${expr}`,
+    corners: (name, n) => (n ? `${name}: ${n} угла(ов)` : `${name}: углов нет`),
+    shapeIs: (name, n) => (n ? `${n} стороны(н), ${n} угла(ов) → ${name}` : `Нет углов, круглая → ${name}`),
+    percentOne: (a, v) => `1% = ${a} : 100 = ${v}`,
+    percentMul: (b, v, r) => `${b}% = ${v} × ${b} = ${r}`,
+    remFit: (b, q, p, a) => `${b} × ${q} = ${p} — наибольшее, не больше ${a}`,
+    remLess: (r, b) => `${r} < ${b} — остаток всегда меньше делителя`,
+    similarBtn: "🔁 Похожий пример",
+    continueBtn: "Дальше ➡",
+    practiceTitle: "🔁 Теперь попробуй сам",
+    practiceNote: "Это тренировка — на баллы не влияет",
+    practiceCorrect: "✅ Правильно! Молодец 🎉",
+    practiceWrong: (c) => `❌ Снова неверно. Правильный ответ: ${c}`,
+    anotherBtn: "🔁 Ещё один",
+    backToTestBtn: "Продолжить тест ➡",
+  },
+  en: {
+    title: "Let's solve it together",
+    places: ["Ones", "Tens", "Hundreds", "Thousands", "Ten thousands", "Hundred thousands"],
+    colAdd: (p, x, y, c, s) => `${p}: ${x} + ${y}${c ? ` + ${c}` : ""} = ${s}`,
+    write: (d) => `write ${d}`,
+    carry: (c) => `carry ${c} to the next place`,
+    lent: (d, x) => `(${d} gave away 1 → ${x})`,
+    colSub: (p, x, y, s) => `${p}: ${x} − ${y} = ${s}`,
+    borrow: (p, x, y) => `${p}: can't take ${y} from ${x} → borrow 1 ten from the next place`,
+    makeTen: (a, k) => `Make ${a} up to 10: ${a} + ${k} = 10`,
+    rest: (b, k, r) => `We used ${k} of ${b}, left: ${b} − ${k} = ${r}`,
+    countOn: (a, seq) => `Count on from ${a}: ${seq}`,
+    countBack: (a, seq) => `Count back from ${a}: ${seq}`,
+    subToTen: (a, k) => `First subtract down to 10: ${a} − ${k} = 10`,
+    subRest: (b, k, r) => `We took ${k} of ${b}, ${r} more to take away`,
+    answer: (x) => `Answer: <b>${x}</b>`,
+    check: (expr) => `Check: ${expr} ✔`,
+    repeatAdd: (n, x) => `Add ${x} ${n} times`,
+    splitFive: (a, b) => `Split ${b} into 5 and ${b - 5}`,
+    splitMul: (x, parts) => `Split ${x} by place value: ${x} = ${parts}`,
+    sumParts: "Add the results",
+    divAsMul: (b, a) => `Question: what number times ${b} makes ${a}?`,
+    missingAddend: "Missing addend = sum − known addend",
+    missingSubtrahend: "Missing subtrahend = minuend − difference",
+    missingMinuend: "Missing minuend = difference + subtrahend",
+    missingFactor: "Missing factor = product : known factor",
+    wordKinds: [
+      "It asks \"how many in total?\" — we add",
+      "It asks \"how many are left?\" — we subtract",
+      "Equal groups — we multiply",
+      "Sharing equally — we divide",
+      "Total price — we add",
+      "Change = money given − price",
+    ],
+    hourHand: (h) => `The short hand points to ${h} → ${h} o'clock`,
+    hourHandBetween: (h, h2) => `The short hand is between ${h} and ${h2} → still ${h}`,
+    minuteHand: (n, m) => `The long hand is on ${n} → ${n} × 5 = ${m} minutes`,
+    minuteRaw: (m) => `The long hand shows ${m} minutes`,
+    minuteZero: "The long hand is on 12 → 0 minutes (o'clock)",
+    countRows: "Count each row and add them up",
+    countEqualRows: (r, n) => `${r} rows with ${n} in each`,
+    countOne: "Count them one by one, pointing with a finger",
+    seqLook: (x, y) => `Look at neighbouring numbers: ${x} → ${y}`,
+    seqRule: (rule) => `Rule: each time ${rule}`,
+    calcFirst: "First work out the sum",
+    cmpLine: (x, s, y) => (s === "=" ? `${x} and ${y} are equal` : s === ">" ? `${x} is greater than ${y}` : `${x} is less than ${y}`),
+    cmpDigits: "The number with more digits is greater",
+    cmpLeft: "Compare digits one by one from the left",
+    perimeter: "Perimeter — the sum of all side lengths",
+    sides: (name, n) => `A ${name.toLowerCase()} has ${n} equal sides`,
+    orMul: (expr) => `or shorter: ${expr}`,
+    corners: (name, n) => (n ? `A ${name.toLowerCase()} has ${n} corners` : `A ${name.toLowerCase()} has no corners`),
+    shapeIs: (name, n) => (n ? `${n} sides, ${n} corners → ${name}` : `No corners, round → ${name}`),
+    percentOne: (a, v) => `1% = ${a} : 100 = ${v}`,
+    percentMul: (b, v, r) => `${b}% = ${v} × ${b} = ${r}`,
+    remFit: (b, q, p, a) => `${b} × ${q} = ${p} — the largest not over ${a}`,
+    remLess: (r, b) => `${r} < ${b} — the remainder must be less than the divisor`,
+    similarBtn: "🔁 Similar question",
+    continueBtn: "Continue ➡",
+    practiceTitle: "🔁 Now you try",
+    practiceNote: "Practice only — doesn't affect your score",
+    practiceCorrect: "✅ Correct! Well done 🎉",
+    practiceWrong: (c) => `❌ Not quite. Correct answer: ${c}`,
+    anotherBtn: "🔁 One more",
+    backToTestBtn: "Back to the test ➡",
+  },
+};
+
+function stepT() {
+  return STEP_TEXT[LANG] || STEP_TEXT.uz;
+}
+
+function digitsRev(n) {
+  return String(Math.abs(n)).split("").reverse().map(Number);
+}
+
+function placeName(i) {
+  const p = stepT().places;
+  return p[i] || p[p.length - 1];
+}
+
+function addSteps(a, b) {
+  const S = stepT();
+  const sum = a + b;
+  if (a < 10 && b < 10) {
+    const big = Math.max(a, b), small = Math.min(a, b);
+    if (sum > 10 && big < 10 && small >= 2) {
+      const k = 10 - big, r = small - k;
+      return [S.makeTen(big, k), S.rest(small, k, r), `10 + ${r} = ${sum}`, S.answer(sum)];
+    }
+    if (small >= 1 && small <= 5) {
+      const seq = Array.from({ length: small }, (_, i) => big + i + 1).join(", ");
+      return [S.countOn(big, seq), S.answer(sum)];
+    }
+    return [`${a} + ${b} = ${sum}`, S.answer(sum)];
+  }
+  if (sum >= 1e6) return null;
+  const A = digitsRev(a), B = digitsRev(b);
+  const n = Math.max(A.length, B.length);
+  const steps = [];
+  let carry = 0;
+  for (let i = 0; i < n; i++) {
+    const x = A[i] || 0, y = B[i] || 0;
+    const s = x + y + carry;
+    let line = S.colAdd(placeName(i), x, y, carry, s);
+    if (i < n - 1 && s >= 10) {
+      line += ` → ${S.write(s % 10)}, ${S.carry(1)}`;
+      carry = 1;
+    } else {
+      line += ` → ${S.write(s)}`;
+      carry = 0;
+    }
+    steps.push(line);
+  }
+  steps.push(S.answer(sum));
+  steps.push(S.check(`${sum} − ${b} = ${a}`));
+  return steps;
+}
+
+function subSteps(a, b) {
+  const S = stepT();
+  const res = a - b;
+  if (a <= 20 && b < 10) {
+    const ones = a % 10;
+    if (a > 10 && a < 20 && ones < b) {
+      const r = b - ones;
+      return [S.subToTen(a, ones), S.subRest(b, ones, r), `10 − ${r} = ${10 - r}`, S.answer(res)];
+    }
+    if (b >= 1 && b <= 5) {
+      const seq = Array.from({ length: b }, (_, i) => a - i - 1).join(", ");
+      return [S.countBack(a, seq), S.answer(res), S.check(`${res} + ${b} = ${a}`)];
+    }
+    return [`${a} − ${b} = ${res}`, S.answer(res), S.check(`${res} + ${b} = ${a}`)];
+  }
+  if (a >= 1e6 || res < 0) return null;
+  const A = digitsRev(a), B = digitsRev(b);
+  const steps = [];
+  let lent = 0;
+  for (let i = 0; i < A.length; i++) {
+    const orig = A[i];
+    const x = orig - lent;
+    const y = B[i] || 0;
+    // Yuqori xonalarda ayiriladigan raqam qolmagan bo'lsa — shunchaki tushiramiz
+    if (i >= B.length && !lent) {
+      if (i === A.length - 1 && x === 0) break;
+      steps.push(S.colSub(placeName(i), x, 0, x));
+      continue;
+    }
+    if (x < 0) {
+      // 0 o'zi ham qo'shni xonadan olib, 1 ni berdi: 10 − 1 = 9 (zanjirli qarz)
+      steps.push(S.colSub(placeName(i), "(10 − 1)", y, 9 - y));
+      lent = 1;
+      continue;
+    }
+    // Eng yuqori xona nolga aylansa, uni yozmaymiz
+    if (i === A.length - 1 && i > 0 && x - y === 0 && x >= y) break;
+    const prefix = lent ? `${S.lent(orig, x)} ` : "";
+    if (x < y) {
+      steps.push(`${prefix}${S.borrow(placeName(i), x, y)}: ${x + 10} − ${y} = ${x + 10 - y}`);
+      lent = 1;
+    } else {
+      steps.push(`${prefix}${S.colSub(placeName(i), x, y, x - y)}`);
+      lent = 0;
+    }
+  }
+  steps.push(S.answer(res));
+  steps.push(S.check(`${res} + ${b} = ${a}`));
+  return steps;
+}
+
+function placeParts(x) {
+  const d = digitsRev(x);
+  const parts = [];
+  for (let i = d.length - 1; i >= 0; i--) {
+    if (d[i]) parts.push(d[i] * 10 ** i);
+  }
+  return parts;
+}
+
+function mulSteps(a, b) {
+  const S = stepT();
+  const p = a * b;
+  if (a < 10 && b < 10) {
+    const n = Math.min(a, b), x = Math.max(a, b);
+    if (n <= 1) return [`${a} × ${b} = ${p}`, S.answer(p)];
+    if (n <= 5) {
+      return [S.repeatAdd(n, x), `${Array(n).fill(x).join(" + ")} = ${p}`, S.answer(p)];
+    }
+    // ikkalasi ham 5 dan katta: x × n = x × 5 + x × (n − 5)
+    return [S.splitFive(x, n), `${x} × 5 = ${x * 5}`, `${x} × ${n - 5} = ${x * (n - 5)}`,
+      `${x * 5} + ${x * (n - 5)} = ${p}`, S.answer(p)];
+  }
+  // Ko'p xonali: kichikroq sonni xonalarga ajratamiz (qismlar soni kam bo'lsin)
+  const split = placeParts(b).length <= placeParts(a).length ? b : a;
+  const other = split === b ? a : b;
+  const parts = placeParts(split);
+  if (parts.length > 4) return null;
+  if (parts.length === 1) return [`${a} × ${b} = ${p}`, S.answer(p)];
+  const steps = [S.splitMul(split, parts.join(" + "))];
+  const prods = parts.map((pt) => {
+    steps.push(`${other} × ${pt} = ${other * pt}`);
+    return other * pt;
+  });
+  steps.push(`${S.sumParts}: ${prods.join(" + ")} = ${p}`);
+  steps.push(S.answer(p));
+  return steps;
+}
+
+function divSteps(a, b, q) {
+  const S = stepT();
+  return [S.divAsMul(b, a), `${b} × ${q} = ${a}`, S.answer(q)];
+}
+
+function cmpSteps(left, right, sign, leftExpr, rightExpr) {
+  const S = stepT();
+  const steps = [];
+  if (leftExpr || rightExpr) {
+    steps.push(S.calcFirst);
+    if (leftExpr) steps.push(`${leftExpr} = ${left}`);
+    if (rightExpr) steps.push(`${rightExpr} = ${right}`);
+  } else if (String(left).length !== String(right).length) {
+    steps.push(S.cmpDigits);
+  } else if (left >= 10) {
+    steps.push(S.cmpLeft);
+  }
+  steps.push(S.cmpLine(left, sign, right));
+  steps.push(S.answer(`${left} ${escapeHtml(sign)} ${right}`));
+  return steps;
+}
+
+const STEPS = {
+  add: (q) => addSteps(q.a, q.b),
+  sub: (q) => subSteps(q.a, q.b),
+  mul: (q) => mulSteps(q.a, q.b),
+  div: (q, ans) => divSteps(q.a, q.b, ans),
+  compare: (q, ans) => cmpSteps(q.a, q.b, ans),
+  arith_remainder: (q, ans) => {
+    const S = stepT();
+    const parts = String(ans).split(" ");
+    const qt = Number(parts[0]), r = Number(parts[2]);
+    if (!Number.isFinite(qt) || !Number.isFinite(r)) return null;
+    return [S.remFit(q.b, qt, q.b * qt, q.a), `${q.a} − ${q.b * qt} = ${r}`, S.remLess(r, q.b),
+      S.answer(translateChoiceLabel("arith_remainder", ans))];
+  },
+  percent_of: (q, ans) => {
+    const S = stepT();
+    const one = Number((q.a / 100).toFixed(4));
+    return [S.percentOne(q.a, one), S.percentMul(q.b, one, ans), S.answer(ans)];
+  },
+  prim_add_sub: (q, ans) => {
+    const S = stepT();
+    const dt = q.display_text || "";
+    const isAdd = q.d === 0;
+    const a = q.a, b = q.b, c = q.c;
+    if (dt.trim().endsWith("= ?")) return isAdd ? addSteps(a, b) : subSteps(a, b);
+    if (dt.trim().startsWith("?")) {
+      return isAdd
+        ? [S.missingAddend, `${c} − ${b} = ${a}`, S.check(`${a} + ${b} = ${c}`), S.answer(ans)]
+        : [S.missingMinuend, `${c} + ${b} = ${a}`, S.check(`${a} − ${b} = ${c}`), S.answer(ans)];
+    }
+    return isAdd
+      ? [S.missingAddend, `${c} − ${a} = ${b}`, S.check(`${a} + ${b} = ${c}`), S.answer(ans)]
+      : [S.missingSubtrahend, `${a} − ${c} = ${b}`, S.check(`${a} − ${b} = ${c}`), S.answer(ans)];
+  },
+  prim_mul_table: (q, ans) => {
+    const S = stepT();
+    const dt = (q.display_text || "").trim();
+    const x = q.a, y = q.b, prod = q.c;
+    if (dt.startsWith("?")) {
+      return [S.missingFactor, `${prod} : ${y} = ${x}`, S.check(`${x} × ${y} = ${prod}`), S.answer(ans)];
+    }
+    if (dt.includes(":")) return [S.divAsMul(x, prod), `${x} × ${y} = ${prod}`, S.answer(ans)];
+    return mulSteps(x, y);
+  },
+  prim_word: (q, ans) => {
+    const S = stepT();
+    const sign = { 0: "+", 1: "−", 2: "×", 3: ":", 4: "+", 5: "−" }[q.d];
+    const steps = [S.wordKinds[q.d] || "", `${q.a} ${sign} ${q.b} = ${ans}`];
+    if (q.d === 3) steps.push(S.check(`${q.b} × ${ans} = ${q.a}`));
+    steps.push(S.answer(ans));
+    return steps.filter(Boolean);
+  },
+  prim_clock: (q, ans) => {
+    const S = stepT();
+    const h = q.a, m = q.b;
+    if (!m) return [S.hourHand(h), S.minuteZero, S.answer(ans)];
+    const minuteLine = m % 5 === 0 ? S.minuteHand(m / 5, m) : S.minuteRaw(m);
+    return [S.hourHandBetween(h, (h % 12) + 1), minuteLine, S.answer(ans)];
+  },
+  prim_count: (q, ans) => {
+    const S = stepT();
+    const rows = (q.extra || []).slice(1);
+    if (rows.length > 1 && rows.every((r) => r === rows[0])) {
+      return [S.countEqualRows(rows.length, rows[0]), `${rows.length} × ${rows[0]} = ${ans}`, S.answer(ans)];
+    }
+    if (rows.length > 1) return [S.countRows, `${rows.join(" + ")} = ${ans}`, S.answer(ans)];
+    const n = Number(ans);
+    const seq = n <= 10 ? Array.from({ length: n }, (_, i) => i + 1).join(", ") : `1, 2, 3, … ${n}`;
+    return [S.countOne, seq, S.answer(ans)];
+  },
+  prim_shapes: (q, ans) => {
+    const S = stepT();
+    const corners = { circle: 0, triangle: 3, square: 4, rectangle: 4, pentagon: 5, hexagon: 6 };
+    const shape = PRIMARY_SHAPES[q.b];
+    const names = (I18N[LANG] || I18N.uz).shapeNames || {};
+    const name = names[shape] || shape;
+    const n = corners[shape];
+    if (q.a === 0) return [S.shapeIs(name, n), S.answer(name)];
+    if (q.a === 1) return [S.corners(name, n), S.answer(ans)];
+    return [S.sides(name, n), S.perimeter, `${Array(n).fill(q.c).join(" + ")} = ${ans}`,
+      S.orMul(`${n} × ${q.c} = ${ans}`), S.answer(ans)];
+  },
+  prim_sequence: (q, ans) => {
+    const S = stepT();
+    const terms = (q.display_text || "").split(",").map((s) => s.trim());
+    const hole = terms.indexOf("?");
+    const nums = terms.map((s) => (s === "?" ? null : Number(s)));
+    const geometric = q.b === 1;
+    const step = q.a;
+    const rule = geometric ? `× ${step}` : `${step > 0 ? "+" : "−"} ${Math.abs(step)}`;
+    let i = 0;
+    while (i < nums.length - 1 && (nums[i] === null || nums[i + 1] === null)) i++;
+    const steps = [];
+    if (i < nums.length - 1) steps.push(S.seqLook(nums[i], nums[i + 1]));
+    steps.push(S.seqRule(rule));
+    if (hole > 0 && nums[hole - 1] !== null) {
+      steps.push(`${nums[hole - 1]} ${rule} = ${ans}`);
+    } else if (hole === 0 && nums[1] !== null) {
+      steps.push(geometric ? `${nums[1]} : ${step} = ${ans}` : `${nums[1]} ${step > 0 ? "−" : "+"} ${Math.abs(step)} = ${ans}`);
+    }
+    steps.push(S.answer(ans));
+    return steps;
+  },
+  prim_compare: (q, ans) => {
+    const sides = (q.display_text || "").split("◯").map((s) => s.trim());
+    const leftExpr = sides[0] && sides[0].includes("+") ? sides[0] : null;
+    const rightExpr = sides[1] && sides[1].includes("+") ? sides[1] : null;
+    return cmpSteps(q.a, q.b, ans, leftExpr, rightExpr);
+  },
+};
+
+// Qadamlar ro'yxati; maxsus qadamlar bo'lmasa — mavjud bir qatorli yechim
+function stepsFor(op, q, ans) {
+  const fn = STEPS[op];
+  if (fn) {
+    try {
+      const s = fn(q, ans);
+      if (s && s.length) return s;
+    } catch (e) { /* zaxira variantga o'tamiz */ }
+  }
+  const ex = EXPLANATIONS[op];
+  if (!ex) return null;
+  try {
+    const line = ex(q, ans);
+    return line ? [line] : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function stepsBoxHtml(op, q, ans) {
+  const steps = stepsFor(op, q, ans);
+  if (!steps) return "";
+  return `
+    <div class="steps-box">
+      <div class="steps-title">🧑‍🏫 ${stepT().title}</div>
+      <ol class="steps-list">${steps.map((s) => `<li>${s}</li>`).join("")}</ol>
+    </div>`;
+}
+
+function lockedChoicesHtml(q, correct, chosen) {
+  const big = BIG_CHOICE_OPS.has(q.operation);
+  return `
+    <div class="answer-grid">
+      ${q.choices.map((c) => {
+        const cls = c === String(correct) ? " correct" : (c === chosen ? " wrong" : "");
+        return `<button class="answer-btn${big ? " compare-btn" : ""}${cls}" disabled>${escapeHtml(translateChoiceLabel(q.operation, c))}</button>`;
+      }).join("")}
+    </div>`;
+}
+
+function questionCardHtml(q) {
+  const instruction = instructionFor(q.operation);
+  const kidExpr = KID_EXPR_OPS.has(q.operation);
+  const wordProblem = !kidExpr && (WORD_PROBLEM_OPS.has(q.operation) || !!q.display_text);
+  return `
+    <div class="question-card${wordProblem ? " word-problem" : ""}${kidExpr ? " kid-expr" : ""}">
+      ${instruction ? `<div class="question-instruction">${instruction}</div>` : ""}
+      <div>${questionExprHtml(q)}${questionSuffix(q)}</div>
+      ${geoDiagramSvg(q)}
+      ${primaryVisualHtml(q)}
+    </div>`;
+}
+
+// Xato javobdan keyingi ekran: test to'xtaydi, yechim qadamlari ko'rinadi
+function renderMistakeView() {
+  const m = state.mistake;
+  const fb = state.lastFeedback;
+  const q = m.question;
+  const S = stepT();
+  const t_ = state.test;
+  const correctDisplay = dash(translateChoiceLabel(q.operation, fb.correctAnswer));
+  const chosenDisplay = dash(translateChoiceLabel(q.operation, fb.chosen));
+  const banner = fb.timedOut
+    ? t("timedOutFeedback")(correctDisplay)
+    : t("wrongFeedback")(chosenDisplay, correctDisplay);
+  appEl.innerHTML = `
+    <div class="test-topbar">
+      <div class="progress-line">
+        <span>${t("progressLine")(t_.progress.answered, t_.total_questions)}</span>
+        <span><span class="stat-correct">✔ ${t_.progress.correct}</span> &nbsp; <span class="stat-wrong">✘ ${t_.progress.wrong}</span></span>
+      </div>
+    </div>
+    <div class="feedback-banner wrong">${banner}</div>
+    ${questionCardHtml(q)}
+    ${lockedChoicesHtml(q, fb.correctAnswer, fb.chosen)}
+    ${stepsBoxHtml(q.operation, q, fb.correctAnswer)}
+    <div class="mistake-actions">
+      <button class="btn btn-outline" id="btn-similar">${S.similarBtn}</button>
+      <button class="btn btn-primary" id="btn-mistake-continue">${S.continueBtn}</button>
+    </div>
+  `;
+  document.getElementById("btn-similar").onclick = () => loadSimilarQuestion(q.id);
+  document.getElementById("btn-mistake-continue").onclick = continueAfterMistake;
+}
+
+async function loadSimilarQuestion(questionId) {
+  const btn = document.getElementById("btn-similar");
+  if (btn) { btn.disabled = true; btn.textContent = t("loading"); }
+  try {
+    const res = await api("/api/tests/similar", { method: "POST", body: { question_id: questionId } });
+    state.practice = { q: res.question, answer: res.answer, chosen: null, sourceId: questionId };
+    render();
+    window.scrollTo(0, 0);
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = stepT().similarBtn; }
+    alert(e.message);
+  }
+}
+
+// "O'xshash savol" mashqi: tasdiqlash oynasisiz, darhol tekshiriladi
+function renderPracticeView() {
+  const p = state.practice;
+  const q = p.q;
+  const S = stepT();
+  const answered = p.chosen !== null;
+  const correct = answered && p.chosen === p.answer;
+  const big = BIG_CHOICE_OPS.has(q.operation);
+  const choices = answered
+    ? lockedChoicesHtml(q, p.answer, p.chosen)
+    : `<div class="answer-grid">
+        ${q.choices.map((c) => `<button class="answer-btn${big ? " compare-btn" : ""} practice-choice" data-c="${escapeHtml(c)}">${escapeHtml(translateChoiceLabel(q.operation, c))}</button>`).join("")}
+      </div>`;
+  let after = "";
+  if (answered && correct) {
+    after = `
+      <div class="feedback-banner correct">${S.practiceCorrect}</div>
+      <div class="mistake-actions">
+        <button class="btn btn-outline" id="btn-similar">${S.anotherBtn}</button>
+        <button class="btn btn-primary" id="btn-practice-back">${S.backToTestBtn}</button>
+      </div>`;
+  } else if (answered) {
+    after = `
+      <div class="feedback-banner wrong">${S.practiceWrong(dash(translateChoiceLabel(q.operation, p.answer)))}</div>
+      ${stepsBoxHtml(q.operation, q, p.answer)}
+      <div class="mistake-actions">
+        <button class="btn btn-outline" id="btn-similar">${S.anotherBtn}</button>
+        <button class="btn btn-primary" id="btn-practice-back">${S.backToTestBtn}</button>
+      </div>`;
+  }
+  appEl.innerHTML = `
+    <div class="practice-head">
+      <div class="practice-title">${S.practiceTitle}</div>
+      <div class="practice-note">${S.practiceNote}</div>
+    </div>
+    ${questionCardHtml(q)}
+    ${choices}
+    ${after}
+    ${answered ? "" : `<button class="btn btn-outline" id="btn-practice-back" style="margin-top:14px;">${S.backToTestBtn}</button>`}
+  `;
+  document.querySelectorAll(".practice-choice").forEach((el) => {
+    el.onclick = () => {
+      state.practice.chosen = el.dataset.c;
+      render();
+    };
+  });
+  const sim = document.getElementById("btn-similar");
+  if (sim) sim.onclick = () => loadSimilarQuestion(p.sourceId);
+  document.getElementById("btn-practice-back").onclick = continueAfterMistake;
+}
+
+function continueAfterMistake() {
+  const res = state.mistake && state.mistake.res;
+  state.mistake = null;
+  state.practice = null;
+  state.lastFeedback = null; state.mistake = null; state.practice = null;
+  state.pendingChoice = null;
+  state.hintShown = false;
+  answerLocked = false;
+  if (!res) { render(); return; }
+  if (res.finished) {
+    state.test.finished = true;
+    state.screen = "test_result";
+    render();
+  } else {
+    state.test.question = res.next_question;
+    render();
+    startTimer();
+  }
+  window.scrollTo(0, 0);
 }
 
 // HINTS: EXPLANATIONS'dan hosil qilingan, javobni oshkor qilmaydigan maslahat
@@ -2575,7 +3227,7 @@ async function startMixedTest(timePerQuestion) {
     });
     state.test = res;
     state.pendingChoice = null;
-    state.lastFeedback = null;
+    state.lastFeedback = null; state.mistake = null; state.practice = null;
     state.hintShown = false;
     state.duelId = null;
     state.navStack = [];
@@ -2612,7 +3264,7 @@ async function startReviewTest(timePerQuestion) {
     });
     state.test = res;
     state.pendingChoice = null;
-    state.lastFeedback = null;
+    state.lastFeedback = null; state.mistake = null; state.practice = null;
     state.hintShown = false;
     state.duelId = null;
     state.navStack = [];
@@ -2639,7 +3291,7 @@ async function startTest() {
     });
     state.test = res;
     state.pendingChoice = null;
-    state.lastFeedback = null;
+    state.lastFeedback = null; state.mistake = null; state.practice = null;
     state.hintShown = false;
     state.duelId = null;
     state.navStack = [];
@@ -2653,6 +3305,8 @@ async function startTest() {
 
 // ---------- Test ekrani ----------
 function renderTest() {
+  if (state.practice) return renderPracticeView();
+  if (state.mistake) return renderMistakeView();
   const t_ = state.test;
   const q = t_.question;
   const correctPct = t_.total_questions ? (t_.progress.correct / t_.total_questions) * 100 : 0;
@@ -2796,7 +3450,7 @@ async function finishTestEarly() {
     state.test.finished = true;
     state.test.streak = res.streak;
     state.test.newAchievements = res.new_achievements || [];
-    state.lastFeedback = null;
+    state.lastFeedback = null; state.mistake = null; state.practice = null;
     state.screen = "test_result";
     render();
   } catch (e) {
@@ -2912,6 +3566,20 @@ async function confirmAnswer(timedOut) {
       state.test.newAchievements = res.new_achievements || [];
     }
 
+    if (!res.is_correct) {
+      // Xato: avtomatik o'tib ketmaymiz — qisqa pauzadan so'ng
+      // "Keling, birga yechamiz" ekrani (qadamlar + o'xshash savol)
+      setTimeout(() => {
+        // Yechim ekranida javob tugmalari yo'q — qulfni darhol bo'shatamiz
+        // (foydalanuvchi orqaga chiqib ketsa ham keyingi test bloklanmaydi)
+        answerLocked = false;
+        state.mistake = { res, question: q };
+        render();
+        window.scrollTo(0, 0);
+      }, 700);
+      return;
+    }
+
     setTimeout(() => {
       answerLocked = false;
       state.pendingChoice = null;
@@ -2921,7 +3589,7 @@ async function confirmAnswer(timedOut) {
         render();
       } else {
         state.test.question = res.next_question;
-        state.lastFeedback = null;
+        state.lastFeedback = null; state.mistake = null; state.practice = null;
         state.hintShown = false;
         render();
         startTimer();
@@ -3769,7 +4437,7 @@ function showJoinDuelModal() {
       modal.remove();
       state.test = res;
       state.pendingChoice = null;
-      state.lastFeedback = null;
+      state.lastFeedback = null; state.mistake = null; state.practice = null;
       state.hintShown = false;
       state.duelId = res.duel_id;
       state.navStack = [];
@@ -3821,7 +4489,7 @@ function renderDuelNew() {
       });
       state.test = res;
       state.pendingChoice = null;
-      state.lastFeedback = null;
+      state.lastFeedback = null; state.mistake = null; state.practice = null;
       state.hintShown = false;
       state.duelId = res.duel_id;
       state.navStack = [];
@@ -4065,7 +4733,7 @@ async function startHomeworkTest(homeworkId) {
     const res = await api(`/api/homework/${homeworkId}/start`, { method: "POST" });
     state.test = res;
     state.pendingChoice = null;
-    state.lastFeedback = null;
+    state.lastFeedback = null; state.mistake = null; state.practice = null;
     state.hintShown = false;
     state.duelId = null;
     state.navStack = [];
@@ -4256,7 +4924,7 @@ async function startTaskTest(taskId) {
     const res = await api(`/api/tasks/${taskId}/start`, { method: "POST" });
     state.test = res;
     state.pendingChoice = null;
-    state.lastFeedback = null;
+    state.lastFeedback = null; state.mistake = null; state.practice = null;
     state.hintShown = false;
     state.duelId = null;
     state.navStack = [];

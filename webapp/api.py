@@ -16,7 +16,9 @@ from backup_db import backup_before_reset
 from bot.i18n import bot_text
 from bot.telegram_api import send_message, webapp_keyboard
 from logic.certificate import generate_certificate_pdf
-from logic.question_generator import generate_mixed_test, generate_review_test, generate_test
+from logic.question_generator import (
+    generate_mixed_test, generate_question, generate_review_test, generate_test,
+)
 from webapp.auth import AuthError, get_current_telegram_user
 from webapp.logger import logger
 
@@ -219,13 +221,20 @@ def profile_stats():
     })
 
 
+def _short_last_name(last_name) -> str:
+    """Umumiy reytingda bolalarning familiyasi to'liq ko'rsatilmaydi:
+    "Karimova" -> "K." (shaxsiy ma'lumotlarni himoya qilish uchun)."""
+    name = (last_name or "").strip()
+    return f"{name[0].upper()}." if name else ""
+
+
 @api_bp.get("/leaderboard")
 def get_leaderboard():
     tg_user = current_user()
     top = crud.leaderboard(10)
     return jsonify({
         "top": [
-            {"first_name": r["first_name"], "last_name": r["last_name"], "points": r["points"]}
+            {"first_name": r["first_name"], "last_name": _short_last_name(r["last_name"]), "points": r["points"]}
             for r in top
         ],
         "my_rank": crud.user_rank(tg_user["id"]),
@@ -558,6 +567,54 @@ def submit_answer():
         "finished": finished,
         "streak": finish_info["streak"],
         "new_achievements": finish_info["new_achievements"],
+    })
+
+
+# Aralash imtihon / xatolar ustida ishlash testlarida attempt.digits=0 —
+# o'xshash savol uchun o'rtacha daraja olinadi.
+SIMILAR_DEFAULT_LEVEL = 2
+
+
+@api_bp.post("/tests/similar")
+def similar_question():
+    """Xato qilingan savolga O'XSHASH (shu turdagi, shu darajadagi) yangi
+    mashq savoli. Testga yozilmaydi, ballga ta'sir qilmaydi — shuning uchun
+    to'g'ri javob ham birga qaytariladi va frontendda tekshiriladi."""
+    tg_user = current_user()
+    body = request.get_json(silent=True) or {}
+    try:
+        question_id = int(body.get("question_id"))
+    except (TypeError, ValueError):
+        return err(400, "Noto'g'ri savol ID", "invalid_question_id")
+
+    question = crud.get_question(question_id)
+    if not question:
+        return err(404, "Savol topilmadi", "question_not_found")
+    attempt = crud.get_attempt(question["attempt_id"])
+    if not attempt or attempt["user_id"] != tg_user["id"]:
+        return err(403, "Bu sizning testingiz emas", "not_your_test")
+    # Javob berilmagan savolga "o'xshash" so'rab javobni bilib olishning oldini olamiz
+    if question["status"] == "pending":
+        return err(400, "Avval shu savolga javob bering", "question_not_answered")
+
+    operation = question["operation"]
+    if operation not in OPERATIONS:
+        return err(400, "Noto'g'ri amal turi", "invalid_operation")
+    section = next((s for s in SECTIONS if s["key"] == OPERATIONS[operation].get("section")), {})
+    level = attempt["digits"] or SIMILAR_DEFAULT_LEVEL
+    level = max(MIN_DIGITS, min(level, section.get("max_level", MAX_DIGITS)))
+
+    q = generate_question(operation, level)
+    logger.info("SIMILAR_Q user=%s savol=%s amal=%s daraja=%s", tg_user["id"], question_id, operation, level)
+    return jsonify({
+        "question": {
+            "a": q["a"], "b": q["b"], "c": q.get("c"), "d": q.get("d"),
+            "operation": operation,
+            "choices": q["choices"],
+            "display_text": q.get("display_text"),
+            "extra": q.get("extra"),
+        },
+        "answer": str(q["answer"]),
     })
 
 
