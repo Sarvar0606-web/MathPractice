@@ -1395,8 +1395,11 @@ def _logic_odd_one_out(level: int) -> dict:
     if kind == "multiple":
         k = random.choice([3, 4, 5, 6, 7]) if level <= 3 else random.choice([6, 7, 8, 9, 11, 12])
         same = set()
+        # Kamida 3 xil karrali son bo'lishi shart: masalan 1-darajada
+        # rng=20, k=7 bo'lsa 20//7=2 → faqat {7, 14} bo'lib, sikl CHEKSIZ
+        # aylanardi (server osilib qolardi). Shuning uchun yuqori chegara ≥ 3.
         while len(same) < 3:
-            same.add(k * random.randint(1, max(2, rng // k)))
+            same.add(k * random.randint(1, max(3, rng // k)))
         same = list(same)
         while True:
             odd = random.randint(1, rng)
