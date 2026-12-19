@@ -1348,6 +1348,76 @@ body.has-bottom-nav #app { padding-bottom: calc(96px + env(safe-area-inset-botto
 .practice-title { font-weight: 800; font-size: 17px; color: var(--accent-text); }
 .practice-note { font-size: 13px; color: var(--text-2); margin-top: 2px; }
 
+/* ---------- O'quvchi sinfi: bosh sahifa belgisi, so'rov kartasi, tanlash ---------- */
+.grade-chip {
+  margin-top: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-soft-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.grade-chip:active { transform: scale(0.96); }
+.grade-ask {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+}
+.grade-ask-title { font-size: 17px; font-weight: 800; color: var(--text); }
+.grade-ask-sub { font-size: 13px; color: var(--text-2); margin: 4px 0 12px; }
+.grade-pick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.grade-pick, .grade-pick-other {
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .08s ease, background-color .12s ease, border-color .12s ease;
+}
+.grade-pick { padding: 14px 0; font-size: 18px; }
+.grade-pick-other { width: 100%; margin-top: 8px; padding: 12px; font-size: 14px; font-weight: 700; color: var(--text-2); }
+.grade-pick:active, .grade-pick-other:active { transform: scale(0.96); }
+.grade-pick.active, .grade-pick-other.active {
+  background: var(--accent-grad);
+  border-color: transparent;
+  color: var(--on-accent);
+  box-shadow: var(--accent-shadow);
+}
+
+/* 1–4-sinf: bosh sahifadagi tezkor mashqlar (gorizontal aylantiriladi) */
+.kid-tiles {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 10px;
+  margin: 0 -2px 14px;
+  scrollbar-width: none;
+}
+.kid-tiles::-webkit-scrollbar { display: none; }
+.kid-tile {
+  flex: 0 0 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 6px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  color: var(--text);
+}
+.kid-tile:active { transform: scale(0.96); }
+.kid-tile-label { font-size: 12px; font-weight: 700; text-align: center; line-height: 1.2; }
+
 /* Harakatni kamaytirish sozlamasi yoqilgan bo'lsa animatsiyalarsiz */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

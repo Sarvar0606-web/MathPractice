@@ -193,6 +193,7 @@ const I18N = {
       invalid_birth_month: "Tug'ilgan oy noto'g'ri",
       invalid_birth_day: "Tug'ilgan kun noto'g'ri",
       invalid_language: "Noto'g'ri til",
+      invalid_grade: "Sinf noto'g'ri",
       not_registered: "Avval ro'yxatdan o'ting",
       invalid_operation: "Noto'g'ri amal turi",
       invalid_params: "Noto'g'ri parametrlar",
@@ -260,6 +261,16 @@ const I18N = {
     heroPoints: "Reyting ballari",
     heroAccuracy: "O'rtacha aniqlik",
     quickActionsTitle: "Tezkor amallar",
+    gradeChip: (n) => `🎓 ${n}-sinf`,
+    gradeChipOther: "🎓 Sinf: —",
+    gradeChipEmpty: "🎓 Sinfni tanlang",
+    gradeAskTitle: "Nechanchi sinfda o'qiysan?",
+    gradeAskSub: "Mashqlar va darajalarni sinfingga moslaymiz",
+    gradeOther: "Maktab o'quvchisi emasman",
+    gradeScreenTitle: "Mening sinfim",
+    gradeScreenSub: "Sinfni istalgan vaqtda o'zgartirish mumkin",
+    gradeBtn: (n) => `${n}-sinf`,
+    kidPracticeTitle: (n) => `📚 ${n}-sinf mashqlari`,
     topicsTitle: "Mavzular",
     navHome: "Asosiy",
     navResults: "Natijalar",
@@ -633,6 +644,7 @@ const I18N = {
       invalid_birth_month: "Неверный месяц рождения",
       invalid_birth_day: "Неверный день рождения",
       invalid_language: "Неверный язык",
+      invalid_grade: "Неверный класс",
       not_registered: "Сначала зарегистрируйтесь",
       invalid_operation: "Неверный тип операции",
       invalid_params: "Неверные параметры",
@@ -700,6 +712,16 @@ const I18N = {
     heroPoints: "Баллы рейтинга",
     heroAccuracy: "Средняя точность",
     quickActionsTitle: "Быстрые действия",
+    gradeChip: (n) => `🎓 ${n} класс`,
+    gradeChipOther: "🎓 Класс: —",
+    gradeChipEmpty: "🎓 Выбрать класс",
+    gradeAskTitle: "В каком ты классе?",
+    gradeAskSub: "Подберём упражнения и уровни под твой класс",
+    gradeOther: "Я не школьник",
+    gradeScreenTitle: "Мой класс",
+    gradeScreenSub: "Класс можно изменить в любое время",
+    gradeBtn: (n) => `${n} класс`,
+    kidPracticeTitle: (n) => `📚 Упражнения для ${n} класса`,
     topicsTitle: "Темы",
     navHome: "Главная",
     navResults: "Результаты",
@@ -1073,6 +1095,7 @@ const I18N = {
       invalid_birth_month: "Invalid birth month",
       invalid_birth_day: "Invalid birth day",
       invalid_language: "Invalid language",
+      invalid_grade: "Invalid grade",
       not_registered: "Please register first",
       invalid_operation: "Invalid operation type",
       invalid_params: "Invalid parameters",
@@ -1140,6 +1163,16 @@ const I18N = {
     heroPoints: "Rating points",
     heroAccuracy: "Average accuracy",
     quickActionsTitle: "Quick actions",
+    gradeChip: (n) => `🎓 Grade ${n}`,
+    gradeChipOther: "🎓 Grade: —",
+    gradeChipEmpty: "🎓 Choose grade",
+    gradeAskTitle: "Which grade are you in?",
+    gradeAskSub: "We'll match exercises and levels to your grade",
+    gradeOther: "I'm not a school student",
+    gradeScreenTitle: "My grade",
+    gradeScreenSub: "You can change it any time",
+    gradeBtn: (n) => `Grade ${n}`,
+    kidPracticeTitle: (n) => `📚 Grade ${n} practice`,
     topicsTitle: "Topics",
     navHome: "Home",
     navResults: "Results",
@@ -2743,6 +2776,7 @@ function renderScreen() {
     case "language": return renderLanguageSelect();
     case "register": return renderRegister();
     case "main": return renderMain();
+    case "grade_select": return renderGradeSelect();
     case "section": return renderSection();
     case "digits": return renderDigits();
     case "time": return renderTime();
@@ -2961,10 +2995,88 @@ async function onRegisterSubmit() {
 }
 
 // ---------- Asosiy menyu ----------
+// ---------- O'quvchi sinfi (profil) ----------
+// grade: null/undefined — hali tanlanmagan, 0 — maktab o'quvchisi emas, 1..11.
+const MAX_GRADE = 11;
+function userGrade() {
+  const g = ME && ME.profile ? ME.profile.grade : null;
+  return g === undefined ? null : g;
+}
+function gradeChipText(g) {
+  if (g === null) return t("gradeChipEmpty");
+  return g === 0 ? t("gradeChipOther") : t("gradeChip")(g);
+}
+function gradeButtonsHtml(current) {
+  const btns = [];
+  for (let g = 1; g <= MAX_GRADE; g++) {
+    btns.push(`<button class="grade-pick${current === g ? " active" : ""}" data-grade="${g}">${g}</button>`);
+  }
+  return `
+    <div class="grade-pick-grid">${btns.join("")}</div>
+    <button class="grade-pick-other${current === 0 ? " active" : ""}" data-grade="0">${t("gradeOther")}</button>`;
+}
+async function saveGrade(g) {
+  await api("/api/profile/grade", { method: "POST", body: { grade: g } });
+  if (ME.profile) ME.profile.grade = g;
+}
+function bindGradeButtons(onSaved) {
+  document.querySelectorAll("[data-grade]").forEach((el) => {
+    el.onclick = async () => {
+      try {
+        await saveGrade(parseInt(el.dataset.grade, 10));
+        onSaved();
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+  });
+}
+function renderGradeSelect() {
+  appEl.innerHTML = `
+    ${header(t("gradeScreenTitle"), t("gradeScreenSub"), true)}
+    <div class="grade-ask">${gradeButtonsHtml(userGrade())}</div>
+  `;
+  bindHeaderControls();
+  bindGradeButtons(goBack);
+}
+
+// 1–4-sinf o'quvchisi uchun bosh sahifadagi tezkor mashqlar: bosilsa,
+// daraja (sinf) avtomatik qo'yiladi va to'g'ridan-to'g'ri vaqt tanlashga o'tadi.
+function kidPracticeHtml(g) {
+  const ops = Object.keys(CONFIG.operations).filter((k) => CONFIG.operations[k].section === "primary");
+  if (!ops.length) return "";
+  const tiles = ops.map((key) => {
+    const op = CONFIG.operations[key];
+    return `
+      <button class="kid-tile" data-kid-op="${key}">
+        ${iconHtml(`operation__${key}`, OP_EMOJI[key] || op.symbol, op.color)}
+        <span class="kid-tile-label">${opLabel(key)}</span>
+      </button>`;
+  }).join("");
+  return `
+    <div class="section-heading">${t("kidPracticeTitle")(g)}</div>
+    <div class="kid-tiles">${tiles}</div>`;
+}
+
 function renderMain() {
   const name = ME.profile ? `${ME.profile.first_name}` : "";
+  const grade = userGrade();
+  // 5-sinfdan yuqori (yoki o'quvchi emas) bo'lsa, boshlang'ich sinflar
+  // bo'limi ro'yxat oxiriga tushadi; 1–4-sinf uchun u birinchi turadi.
+  const sections = CONFIG.sections.slice();
+  if (grade !== null && (grade === 0 || grade >= 5)) {
+    sections.sort((a, b) => (a.key === "primary") - (b.key === "primary"));
+  }
+  const askGrade = grade === null && !ME.is_super_admin;
+  const gradeAskHtml = askGrade ? `
+    <div class="grade-ask">
+      <div class="grade-ask-title">${t("gradeAskTitle")}</div>
+      <div class="grade-ask-sub">${t("gradeAskSub")}</div>
+      ${gradeButtonsHtml(null)}
+    </div>` : "";
+  const kidHtml = grade >= 1 && grade <= 4 ? kidPracticeHtml(grade) : "";
 
-  const topicRows = CONFIG.sections.map((s) => `
+  const topicRows = sections.map((s) => `
     <div class="list-row" data-section="${s.key}">
       ${iconHtml(`section__${s.key}`, s.icon, s.color)}
       <div class="list-row-text">
@@ -3003,6 +3115,7 @@ function renderMain() {
       <div class="header-text">
         <div class="home-hello">${t("homeHello")}</div>
         <h1 class="home-name">${escapeHtml(name)}</h1>
+        <button class="grade-chip" id="btn-grade">${gradeChipText(grade)}</button>
       </div>
       ${headerControls()}
     </div>
@@ -3026,6 +3139,8 @@ function renderMain() {
     </div>
 
     <div id="task-banner-slot">${taskBannerHtml(ME.pending_tasks || 0)}</div>
+    ${gradeAskHtml}
+    ${kidHtml}
 
     <div class="section-heading">${t("quickActionsTitle")}</div>
     <div class="quick-actions">${quick}</div>
@@ -3046,6 +3161,14 @@ function renderMain() {
   document.getElementById("row-groups").onclick = () => pushScreen("groups");
   document.getElementById("row-duel").onclick = () => pushScreen("duel_menu");
   document.getElementById("hero-card").onclick = () => pushScreen("stats");
+  document.getElementById("btn-grade").onclick = () => pushScreen("grade_select");
+  if (askGrade) bindGradeButtons(render);
+  document.querySelectorAll("[data-kid-op]").forEach((el) => {
+    el.onclick = () => {
+      state.selection = { section: "primary", operation: el.dataset.kidOp, digits: grade, timePerQuestion: null };
+      pushScreen("time");
+    };
+  });
   const adminEl = document.getElementById("row-admin");
   if (adminEl) adminEl.onclick = () => pushScreen("admin_users");
 

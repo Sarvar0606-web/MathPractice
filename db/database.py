@@ -159,6 +159,9 @@ def init_db():
     _ensure_column(conn, "users", "referral_code", "TEXT")
     _ensure_column(conn, "users", "referred_by_id", "INTEGER")
     _ensure_column(conn, "users", "streak_freeze_log", "TEXT NOT NULL DEFAULT '[]'")
+    # O'quvchining sinfi: NULL — hali tanlanmagan, 0 — maktab o'quvchisi emas,
+    # 1..11 — sinf. Bosh sahifa va daraja tavsiyasi shunga moslashadi.
+    _ensure_column(conn, "users", "grade", "INTEGER")
     _ensure_column(conn, "attempts", "homework_id", "INTEGER")
     _ensure_column(conn, "attempts", "duel_id", "INTEGER")
     _ensure_column(conn, "attempts", "task_id", "INTEGER")

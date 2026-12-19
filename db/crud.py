@@ -118,6 +118,14 @@ def set_user_language(telegram_id: int, language: str) -> None:
         )
 
 
+def set_user_grade(telegram_id: int, grade: Optional[int]) -> None:
+    with db_cursor() as cur:
+        cur.execute(
+            "UPDATE users SET grade=? WHERE telegram_id=?",
+            (grade, telegram_id),
+        )
+
+
 def is_admin(telegram_id: int) -> bool:
     user = get_user(telegram_id)
     if user and user["is_admin"]:

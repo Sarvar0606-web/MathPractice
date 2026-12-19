@@ -147,6 +147,37 @@ def register():
     return jsonify({"ok": True, "profile": user})
 
 
+# O'quvchi sinfi (0 — maktab o'quvchisi emas). Daraja tavsiyasi uchun:
+# avval test ishlanmagan bo'lsa, daraja sinfdan kelib chiqib taklif qilinadi.
+MAX_GRADE = 11
+GRADE_TO_LEVEL = {5: 1, 6: 2, 7: 2, 8: 3, 9: 3, 10: 4, 11: 5}
+
+
+def _level_for_grade(grade, section_key: str, max_level: int):
+    if not grade:
+        return None
+    if section_key == "primary":
+        return min(grade, max_level)
+    return min(GRADE_TO_LEVEL.get(grade, 1), max_level)
+
+
+@api_bp.post("/profile/grade")
+def set_grade():
+    tg_user = current_user()
+    if not crud.get_user(tg_user["id"]):
+        return err(400, "Avval ro'yxatdan o'ting", "not_registered")
+    body = request.get_json(silent=True) or {}
+    try:
+        grade = int(body.get("grade"))
+    except (TypeError, ValueError):
+        return err(400, "Sinf noto'g'ri", "invalid_grade")
+    if not (0 <= grade <= MAX_GRADE):
+        return err(400, "Sinf noto'g'ri", "invalid_grade")
+    crud.set_user_grade(tg_user["id"], grade)
+    logger.info("GRADE_SET user=%s sinf=%s", tg_user["id"], grade)
+    return jsonify({"ok": True, "grade": grade})
+
+
 @api_bp.post("/language")
 def set_language():
     """Ro'yxatdan o'tgan foydalanuvchi Mini App tilini xohlagan vaqtda
@@ -283,17 +314,20 @@ def recommend_level():
     if operation not in OPERATIONS:
         return err(400, "Noto'g'ri amal turi", "invalid_operation")
 
-    last = crud.last_attempt_for_operation(tg_user["id"], operation)
-    if not last or not last["total_questions"]:
-        return jsonify({"suggested_level": None})
-
-    ratio = last["correct_count"] / last["total_questions"]
-    level = last["digits"]
     # Bo'limning o'z chegarasi bo'lsa (masalan boshlang'ich sinflar: 1-4-sinf)
     section_key = OPERATIONS[operation].get("section")
     section = next((s for s in SECTIONS if s["key"] == section_key), {})
     max_level = section.get("max_level", MAX_DIGITS)
-    level = min(level, max_level)
+
+    last = crud.last_attempt_for_operation(tg_user["id"], operation)
+    if not last or not last["total_questions"]:
+        # Bu mavzuda hali test yo'q — sinfi tanlangan bo'lsa, shunga mos daraja.
+        user = crud.get_user(tg_user["id"]) or {}
+        by_grade = _level_for_grade(user.get("grade"), section_key, max_level)
+        return jsonify({"suggested_level": by_grade, "source": "grade" if by_grade else None})
+
+    ratio = last["correct_count"] / last["total_questions"]
+    level = min(last["digits"], max_level)
     if ratio >= 0.85 and level < max_level:
         suggested = level + 1
     elif ratio < 0.5 and level > MIN_DIGITS:
